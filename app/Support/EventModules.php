@@ -16,10 +16,6 @@ class EventModules
         'messages',
         'pledges',
         'budget',
-        'seating',
-        'guest_gala',
-        'guestbook',
-        'gift_registry',
         'tasks',
         'vendors',
     ];
@@ -97,10 +93,6 @@ class EventModules
             'messages' => __('Messages'),
             'pledges' => __('Pledges'),
             'budget' => __('Budget'),
-            'seating' => __('Seating'),
-            'guest_gala' => __('Guest Gala'),
-            'guestbook' => __('Guestbook'),
-            'gift_registry' => __('Gift registry'),
             'tasks' => __('Tasks'),
             'vendors' => __('Vendors'),
         ];
@@ -117,10 +109,6 @@ class EventModules
             'messages' => __('Prepare invitations, reminders, and thank-yous.'),
             'pledges' => __('Track gifts and contributions.'),
             'budget' => __('Plan income and event costs.'),
-            'seating' => __('Place guests at tables for any event.'),
-            'guest_gala' => __('Collect guest photos in one gallery.'),
-            'guestbook' => __('Collect well wishes from guests.'),
-            'gift_registry' => __('List gifts guests can reserve.'),
             'tasks' => __('Keep a shared to-do list.'),
             'vendors' => __('Store supplier contacts.'),
         ];

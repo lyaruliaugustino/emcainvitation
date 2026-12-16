@@ -2,6 +2,7 @@
     'methods' => \App\PaymentMethod::cases(),
     'selected' => 'mpesa',
     'error' => null,
+    'required' => true,
 ])
 
 <div class="row g-3 mb-4" data-payment-methods>
@@ -11,7 +12,7 @@
                 class="emca-method-option h-100"
                 style="--emca-method-logo: url('{{ $methodOption->logo() }}'); --emca-method-tint: {{ $methodOption->brandTint() }}; --emca-method-accent: {{ $methodOption->brandAccent() }};"
             >
-                <input class="form-check-input emca-method-option__radio" type="radio" name="method" value="{{ $methodOption->value }}" @checked($selected === $methodOption->value) required>
+                <input class="form-check-input emca-method-option__radio" type="radio" name="method" value="{{ $methodOption->value }}" @checked($selected === $methodOption->value) @if ($required) required @else data-step-required @endif>
                 <span class="emca-method-option__body">
                     <span class="d-block fw-semibold">{{ $methodOption->label() }}</span>
                     <small class="d-block text-break">{{ $methodOption->payTo() ?? __('Ask EmCa support for the account details.') }}</small>

@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CopyGuestsFromRelatedEvent;
 use App\Actions\ImportGuests;
 use App\Actions\IssueGuestPass;
 use App\Actions\RecordActivity;
 use App\Actions\RegenerateGuestToken;
 use App\Http\Controllers\Concerns\ManagesOwnedEvent;
+use App\Http\Requests\CopyRelatedGuestsRequest;
 use App\Http\Requests\ImportGuestsRequest;
 use App\Http\Requests\StoreGuestRequest;
 use App\Http\Requests\UpdateGuestRequest;
@@ -19,6 +21,7 @@ use App\PledgeStatus;
 use App\RsvpStatus;
 use App\Support\EventPledgeGate;
 use App\Support\EventSeatingBoard;
+use App\Support\RelatedEvents;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +37,6 @@ class GuestController extends Controller
         $this->ownedEvent($request, $event);
 
         $search = str_replace(['%', '_'], ['\\%', '\\_'], $request->string('q')->trim()->toString());
-        $vipOnly = $request->boolean('vip');
         $rsvpFilter = $request->string('rsvp')->trim()->toString();
         $rsvpStatus = RsvpStatus::tryFrom($rsvpFilter);
 
@@ -46,7 +48,6 @@ class GuestController extends Controller
                         ->orWhere('phone', 'like', "%{$search}%");
                 });
             })
-            ->when($vipOnly, fn ($query) => $query->where('is_vip', true))
             ->when($rsvpStatus !== null, fn ($query) => $query->where('rsvp_status', $rsvpStatus))
             ->latest()
             ->paginate(15)
@@ -69,7 +70,7 @@ class GuestController extends Controller
         }
 
         $modalQuery = $request->string('modal')->toString();
-        $guestToolModals = ['add', 'import', 'group', 'seating', 'guestbook', 'guest-gala', 'gift-registry'];
+        $guestToolModals = ['add', 'import'];
         $openGuestModal = match (true) {
             $editGuest !== null => 'edit',
             in_array($modalQuery, $guestToolModals, true) => $modalQuery,
@@ -78,13 +79,25 @@ class GuestController extends Controller
         };
 
         $seating = $event->moduleEnabled('seating') ? EventSeatingBoard::for($event) : null;
+        $relatedEvents = RelatedEvents::forEvent($event);
+        $fromQuery = $request->string('from_q')->trim()->toString();
+        $fromEvent = $request->string('from_event')->trim()->toString();
+        $pickerSource = $relatedEvents->first(
+            fn (Event $earlier): bool => $fromEvent !== '' && $earlier->getRouteKey() === $fromEvent
+        );
+        $picker = $pickerSource instanceof Event
+            ? RelatedEvents::guestsToCopy($event, $pickerSource, $fromQuery)
+            : ['guests' => collect(), 'has_more' => false];
 
         return view('events.guests', [
             'event' => $event,
             'guests' => $guests,
-            'vipOnly' => $vipOnly,
             'rsvpFilter' => $rsvpStatus?->value ?? '',
-            'contacts' => $request->user()->contacts()->get(['id', 'name', 'phone', 'email', 'gender']),
+            'relatedEvents' => $relatedEvents,
+            'pickerSource' => $pickerSource,
+            'pickerGuests' => $picker['guests'],
+            'pickerHasMore' => $picker['has_more'],
+            'fromQuery' => $fromQuery,
             'committeeGuests' => $event->guests()->orderBy('name')->get(['id', 'name', 'phone', 'gender']),
             'guestGroups' => $event->guestGroups()->with('guests:id,name')->get(),
             'pledgeGate' => $pledgeGate,
@@ -97,9 +110,6 @@ class GuestController extends Controller
             'unassigned' => $seating['unassigned'] ?? collect(),
             'totalSeats' => $seating['totalSeats'] ?? 0,
             'assignedSeats' => $seating['assignedSeats'] ?? 0,
-            'galaPhotos' => $event->moduleEnabled('guest_gala')
-                ? $event->galaPhotos()->with(['guest:id,name'])->latest()->limit(48)->get()
-                : collect(),
             'guestbookWishes' => $event->moduleEnabled('guestbook')
                 ? $event->wishes()->with(['guest:id,name'])->latest()->limit(50)->get()
                 : collect(),
@@ -127,17 +137,8 @@ class GuestController extends Controller
 
         $guest = $issueGuestPass->handle($event, [
             ...$request->safe()->except(['rsvp_status', 'is_vip', 'contact_id', 'pledge_tier_id', 'ticket_preset']),
-            'is_vip' => $request->boolean('is_vip'),
             'rsvp_status' => $request->enum('rsvp_status', RsvpStatus::class) ?? RsvpStatus::Pending,
         ]);
-
-        Contact::remember(
-            $request->user(),
-            $guest->name,
-            $guest->phone,
-            $guest->email,
-            $guest->gender?->value,
-        );
 
         if ($tier instanceof PledgeTier) {
             $event->pledges()->create([
@@ -161,6 +162,61 @@ class GuestController extends Controller
                 : __('Guest added with a one-time card number.'));
     }
 
+    public function copyFromEvent(
+        CopyRelatedGuestsRequest $request,
+        Event $event,
+        CopyGuestsFromRelatedEvent $copyGuestsFromRelatedEvent,
+    ): RedirectResponse {
+        $source = Event::query()
+            ->where('user_id', $request->user()->id)
+            ->where('public_id', $request->validated('source_event'))
+            ->firstOrFail();
+
+        $result = $copyGuestsFromRelatedEvent->handle(
+            $request->user(),
+            $event,
+            $source,
+            $request->validated('guest_ids'),
+        );
+
+        if ($result['added'] === 0 && $result['skipped'] > 0 && ! $result['stopped']) {
+            return redirect()
+                ->route('events.guests.index', ['event' => $event, 'modal' => 'add'])
+                ->with('error', __('These people are already on this event.'));
+        }
+
+        if ($result['added'] === 0) {
+            return redirect()
+                ->route('events.guests.index', ['event' => $event, 'modal' => 'add'])
+                ->with('error', $request->user()->isLead()
+                    ? __('A trial can list :count guests. Become a host to add more.', [
+                        'count' => Event::TrialGuestLimit,
+                    ])
+                    : __('This event can list :count guests for now.', [
+                        'count' => (int) config('events.draft_guest_cap', 500),
+                    ]));
+        }
+
+        $message = trans_choice('Added :count guest from :event.|Added :count guests from :event.', $result['added'], [
+            'count' => $result['added'],
+            'event' => $source->title,
+        ]);
+
+        if ($result['stopped']) {
+            $message .= ' '.($request->user()->isLead()
+                ? __('A trial can list :count guests. Become a host to add more.', [
+                    'count' => Event::TrialGuestLimit,
+                ])
+                : __('This event can list :count guests for now.', [
+                    'count' => (int) config('events.draft_guest_cap', 500),
+                ]));
+        }
+
+        return redirect()
+            ->route('events.guests.index', $event)
+            ->with('status', $message);
+    }
+
     public function edit(Request $request, Event $event, Guest $guest): RedirectResponse
     {
         $this->ownedEvent($request, $event);
@@ -182,9 +238,16 @@ class GuestController extends Controller
 
         $guest->update([
             ...$request->safe()->except(['rsvp_status', 'is_vip', 'contact_id', 'ticket_preset']),
-            'is_vip' => $request->boolean('is_vip'),
             'rsvp_status' => $request->enum('rsvp_status', RsvpStatus::class) ?? $guest->rsvp_status,
         ]);
+
+        Contact::remember(
+            $request->user(),
+            $guest->name,
+            $guest->phone,
+            $guest->email,
+            $guest->gender?->value,
+        );
 
         $recordActivity->handle($request->user(), 'guest.updated', $event, [
             'guest_id' => $guest->id,
@@ -308,11 +371,7 @@ class GuestController extends Controller
         $this->ownedEvent($request, $event);
 
         $columns = ImportGuests::columnsFor($event);
-        $sample = ['Asha Mushi', '0712345678', 'asha@example.com', 'female', '2', 'Family', 'High table', 'yes'];
-
-        if (in_array('pledge_tier', $columns, true)) {
-            $sample[] = $event->pledgeTiers()->orderBy('sort_order')->orderBy('id')->value('label') ?: 'VIP table';
-        }
+        $sample = ['Asha Mushi', '0712345678', 'asha@example.com', 'female', '2', 'Family'];
 
         return response()->streamDownload(function () use ($columns, $sample): void {
             $handle = fopen('php://output', 'w');

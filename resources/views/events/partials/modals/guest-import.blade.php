@@ -17,10 +17,7 @@
                 @else
                     <form method="POST" action="{{ route('events.guests.import', $event) }}" enctype="multipart/form-data">
                         @csrf
-                        <p class="text-body">{{ __('Use the template so each column matches a guest field: name, phone, email, gender, party_size, notes, table_name, is_vip. A header row is optional. Gender is female, male, other, or prefer_not_to_say. VIP accepts yes or 1. Party size is seats (1 = Single, 2 = Couple, 3+ = Group).') }}</p>
-                        @if ($pledgeGate ?? false)
-                            <p class="text-body">{{ __('For contribution events, add a pledge_tier column with the level label or amount. Cards stay locked until you mark each pledge Received.') }}</p>
-                        @endif
+                        <p class="text-body">{{ __('Use the template so each column matches a guest field: name, phone, email, gender, party_size, notes. A header row is optional. Gender is female, male, other, or prefer_not_to_say.') }}</p>
                         <p><a href="{{ route('events.guests.template', $event) }}">{{ __('Download the CSV template') }}</a></p>
                         <x-field name="file" label="{{ __('File') }}">
                             <input id="guest-import-file" name="file" type="file" accept=".csv,.txt" class="form-control" required>

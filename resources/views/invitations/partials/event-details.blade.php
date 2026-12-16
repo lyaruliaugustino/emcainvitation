@@ -69,6 +69,13 @@
         </div>
     @endif
 
+    @if ($event->moduleEnabled('seating') && filled($guest->table_name ?? null))
+        <div class="emca-panel mb-20" data-jp-table>
+            <p class="jp-event-kicker mb-2">{{ __('Table') }}</p>
+            <p class="mb-0 fw-semibold">{{ __('Your table is :table.', ['table' => $guest->table_name]) }}</p>
+        </div>
+    @endif
+
     @if (filled($event->dress_code) || $dressColors->isNotEmpty())
         <div class="emca-panel mb-20" data-jp-dress>
             <p class="jp-event-kicker mb-2">{{ __('What to wear') }}</p>

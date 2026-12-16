@@ -18,6 +18,16 @@ class ContactController extends Controller
     {
         return view('contacts.index', [
             'contacts' => $request->user()->contacts()->orderBy('id')->simplePaginate(6),
+            'events' => $request->user()->events()
+                ->with([
+                    'guests' => fn ($query) => $query->orderBy('name'),
+                    'committees' => fn ($query) => $query
+                        ->whereNull('parent_id')
+                        ->with(['guests' => fn ($guests) => $guests->orderBy('name')]),
+                ])
+                ->latest('event_date')
+                ->latest('id')
+                ->paginate(4, ['*'], 'events'),
         ]);
     }
 

@@ -73,11 +73,6 @@ class AppServiceProvider extends ServiceProvider
                 ->by($request->ip());
         });
 
-        RateLimiter::for('invitations-gala', function ($request): Limit {
-            return Limit::perMinute(max(1, (int) config('events.public_rate_limits.gala_upload_per_minute', 10)))
-                ->by($request->ip().'|'.(string) $request->route('token'));
-        });
-
         RateLimiter::for('invitations-guestbook', function ($request): Limit {
             return Limit::perMinute(max(1, (int) config('events.public_rate_limits.guestbook_per_minute', 10)))
                 ->by($request->ip().'|'.(string) $request->route('token'));

@@ -26,10 +26,30 @@ test('a host without a subscription can only reach the subscription page', funct
         ->assertOk()
         ->assertSee(__('Your account is not active yet'))
         ->assertSeeInOrder([
+            'id="hostSubscriptionModal"',
+            'data-step-panel="1"',
             SubscriptionPeriod::Week->label(), 'TZS 5,000',
             SubscriptionPeriod::Month->label(), 'TZS 15,000',
             SubscriptionPeriod::Year->label(), 'TZS 140,000',
-        ]);
+            'data-step-panel="2"',
+            'data-step-panel="3"',
+        ], false)
+        ->assertSee('data-emca-open="1"', false)
+        ->assertDontSee(__('2a. Pay from your wallet'))
+        ->assertDontSee(__('2b. Pay with mobile money or bank'));
+
+    expect(substr_count($this->get(route('subscription.index'))->getContent(), 'data-bs-target="#hostSubscriptionModal"'))->toBe(1);
+});
+
+test('an active host keeps the subscription modal closed until they ask to add time', function () {
+    $host = User::factory()->create();
+
+    $this->actingAs($host)
+        ->get(route('subscription.index'))
+        ->assertOk()
+        ->assertSee(__('Add more time'))
+        ->assertSee('id="hostSubscriptionModal"', false)
+        ->assertDontSee('data-emca-open="1"', false);
 });
 
 test('the subscription content spans the full available width', function () {
@@ -105,9 +125,11 @@ test('a wallet that cannot cover the price changes nothing', function () {
 
     $this->actingAs($host)
         ->from(route('subscription.index'))
+        ->followingRedirects()
         ->post(route('subscription.store'), ['period' => SubscriptionPeriod::Week->value])
-        ->assertRedirect(route('subscription.index'))
-        ->assertSessionHasErrors('wallet');
+        ->assertOk()
+        ->assertSee('data-start-step="2"', false)
+        ->assertSee('data-emca-open="1"', false);
 
     expect($host->fresh()->wallet_balance)->toBe(4000)
         ->and($host->fresh()->subscription_ends_at)->toBeNull()
@@ -173,9 +195,11 @@ test('a mobile money payment needs a method and a transaction code', function ()
 
     $this->actingAs($host)
         ->from(route('subscription.index'))
+        ->followingRedirects()
         ->post(route('subscription.payment'), ['period' => SubscriptionPeriod::Month->value])
-        ->assertRedirect(route('subscription.index'))
-        ->assertSessionHasErrors(['method', 'reference'], errorBag: 'subscriptionPayment');
+        ->assertOk()
+        ->assertSee('data-start-step="3"', false)
+        ->assertSee('data-emca-open="1"', false);
 
     expect(TopUpRequest::query()->count())->toBe(0);
 });

@@ -32,7 +32,19 @@
             @foreach ($tables as $table)
                 <article class="card">
                     <h2>{{ $table['name'] }}</h2>
-                    <p class="seats">{{ __('Seats :count', ['count' => $table['seats']]) }}</p>
+                    <p class="seats">
+                        @if ($table['seatLimit'])
+                            {{ __('Seated :used of :limit.', ['used' => number_format($table['seats']), 'limit' => number_format($table['seatLimit'])]) }}
+                        @else
+                            {{ __('People sitting here: :count', ['count' => number_format($table['seats'])]) }}
+                        @endif
+                        @if ($table['amount'])
+                            · TZS {{ number_format($table['amount']) }}
+                        @endif
+                        @if ($table['full'])
+                            · {{ __('Full') }}
+                        @endif
+                    </p>
                     <ul>
                         @foreach ($table['guests'] as $guest)
                             <li>

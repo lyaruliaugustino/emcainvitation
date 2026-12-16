@@ -7,7 +7,9 @@ use App\Http\Controllers\Concerns\ReturnsToGuestsModal;
 use App\Http\Requests\AssignGuestSeatRequest;
 use App\Http\Requests\RenameEventTableRequest;
 use App\Models\Event;
+use App\Models\EventTable;
 use App\Models\Guest;
+use App\PledgeStatus;
 use App\Support\EventSeatingBoard;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -32,11 +34,28 @@ class SeatingController extends Controller
         $this->requireEventModule($event, 'seating');
         $this->ownedChild($event, $guest);
 
-        $table = $request->validated('table_name');
+        $typed = $request->validated('table_name');
+        $plan = $this->definedTable($event, $typed);
+        $table = $plan instanceof EventTable ? $plan->name : $typed;
 
-        $guest->forceFill([
-            'table_name' => filled($table) ? $table : null,
-        ])->save();
+        DB::transaction(function () use ($event, $guest, $plan, $table): void {
+            $guest->forceFill([
+                'table_name' => filled($table) ? $table : null,
+            ])->save();
+
+            $tier = $plan?->pledgeTier;
+
+            if ($tier !== null && $event->moduleEnabled('pledges') && $guest->pledges()->doesntExist()) {
+                $event->pledges()->create([
+                    'guest_id' => $guest->id,
+                    'pledge_tier_id' => $tier->id,
+                    'donor_name' => $guest->name,
+                    'phone' => $guest->phone,
+                    'amount' => $tier->amount,
+                    'status' => PledgeStatus::Pending,
+                ]);
+            }
+        });
 
         return $this->backToGuestsModal(
             $event,
@@ -63,6 +82,9 @@ class SeatingController extends Controller
             $event->guests()
                 ->where('table_name', $from)
                 ->update(['table_name' => $to]);
+            $event->tables()
+                ->whereRaw('lower(name) = ?', [mb_strtolower($from)])
+                ->update(['name' => $to]);
         });
 
         return $this->backToGuestsModal(
@@ -85,5 +107,16 @@ class SeatingController extends Controller
             'event' => $event,
             'tables' => $tables,
         ]);
+    }
+
+    private function definedTable(Event $event, ?string $name): ?EventTable
+    {
+        if (! filled($name)) {
+            return null;
+        }
+
+        return $event->tables()->with('pledgeTier')->get()->first(
+            fn (EventTable $table): bool => mb_strtolower($table->name) === mb_strtolower($name)
+        );
     }
 }

@@ -2,11 +2,10 @@
 
 use App\Models\Event;
 use App\Models\Guest;
-use App\Models\PledgeTier;
 use App\Models\User;
 use App\PledgeStatus;
 
-test('a guest can self-register through the event signup link with a contribution tier', function () {
+test('a guest can self-register through the event signup link with a contribution amount', function () {
     $host = User::factory()->create();
     $event = Event::factory()->for($host)->published()->create([
         'enabled_modules' => [
@@ -19,15 +18,12 @@ test('a guest can self-register through the event signup link with a contributio
             'vendors' => false,
         ],
     ]);
-    $tier = PledgeTier::factory()->for($event)->create([
-        'label' => 'Standard',
-        'amount' => 25000,
-    ]);
 
     $this->get(route('events.register.show', $event->registration_token))
         ->assertOk()
         ->assertSee($event->title)
         ->assertSee(__('Contribution'))
+        ->assertDontSee(__('Contribution level'))
         ->assertDontSee(__('Optional pledge'));
 
     $response = $this->post(route('events.register.store', $event->registration_token), [
@@ -35,7 +31,7 @@ test('a guest can self-register through the event signup link with a contributio
         'phone' => '0712345678',
         'email' => 'asha@example.com',
         'party_size' => 2,
-        'pledge_tier_id' => $tier->id,
+        'pledge_amount' => 25000,
         'pledge_notes' => 'Family gift',
     ]);
 

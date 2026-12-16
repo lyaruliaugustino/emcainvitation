@@ -40,15 +40,7 @@ class StoreEventRegistrationRequest extends FormRequest
             'gender' => ['nullable', Rule::enum(GuestGender::class)],
             'party_size' => ['nullable', 'integer', 'min:1', 'max:30'],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'pledge_amount' => [$gated ? 'prohibited' : 'nullable', 'integer', 'min:0', 'max:100000000'],
-            'pledge_tier_id' => [
-                Rule::requiredIf($gated),
-                'nullable',
-                'integer',
-                Rule::exists('event_pledge_tiers', 'id')->where(
-                    fn ($query) => $event instanceof Event ? $query->where('event_id', $event->id) : $query->whereRaw('0 = 1')
-                ),
-            ],
+            'pledge_amount' => [$gated ? 'required' : 'nullable', 'integer', 'min:'.($gated ? '1' : '0'), 'max:100000000'],
             'pledge_notes' => ['nullable', 'string', 'max:1000'],
             'website' => ['nullable', 'string', 'max:200'],
         ];

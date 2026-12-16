@@ -1,24 +1,32 @@
-@extends('layouts.dashboard')
+@extends($user->isSuperAdmin() ? 'layouts.admin' : 'layouts.dashboard')
 
-@section('title', __('Profile details'))
-@section('heading', __('Profile details'))
+@section('title', $user->isLead() || $user->isSuperAdmin() ? __('Profile details') : $user->name)
+@section('heading', $user->isLead() || $user->isSuperAdmin() ? __('Profile details') : $user->name)
 @if ($user->isLead())
     @section('subheading', $profileRequired
         ? __('Add your location whenever you are ready.')
         : __('Update your location and address details.'))
 @endif
 
+@if (! $user->isLead())
+    @section('actions')
+        <button type="button" class="btn btn-primary waves-effect waves-light" data-bs-toggle="modal" data-bs-target="#editProfileModal">
+            <i class="fi fi-rr-edit me-1"></i> {{ __('Edit profile') }}
+        </button>
+    @endsection
+@endif
+
+@unless ($user->isLead())
+    @section('breadcrumb')
+        @unless ($user->isSuperAdmin())
+            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a></li>
+        @endunless
+        <li class="breadcrumb-item active" aria-current="page">{{ __('Profile details') }}</li>
+    @endsection
+@endunless
+
 @push('styles')
     <style>
-        body.profile-edit-page .app-page-head {
-            margin-bottom: 1.5rem;
-        }
-
-        .profile-edit-page-content {
-            max-width: 820px;
-            margin-inline: auto;
-        }
-
         .profile-edit-page-content [data-step-jump] {
             cursor: pointer;
         }
@@ -27,9 +35,9 @@
 
 @section('content')
     <div class="profile-edit-page-content">
-        <div class="row justify-content-center">
-            <div class="col-12">
-                @if ($user->isLead())
+        @if ($user->isLead())
+            <div class="row">
+                <div class="col-12">
                     <div class="card">
                         <div class="card-body">
                             <form
@@ -75,27 +83,22 @@
                             </form>
                         </div>
                     </div>
-                @else
-                    <div class="card">
-                        <div class="card-body">
-                            <ul class="list-unstyled mb-0 d-grid gap-3">
-                                <li>
-                                    <span class="text-body d-block small">{{ __('Name') }}</span>
-                                    <span class="fw-semibold">{{ $user->name }}</span>
-                                </li>
-                                <li>
-                                    <span class="text-body d-block small">{{ __('Phone') }}</span>
-                                    <span class="fw-semibold">{{ $user->localPhone() }}</span>
-                                </li>
-                                <li>
-                                    <span class="text-body d-block small">{{ __('Email') }}</span>
-                                    <span class="fw-semibold text-break">{{ $user->email }}</span>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                @endif
+                </div>
             </div>
-        </div>
+        @else
+            @include('admin.users.partials.account', ['ownAccount' => true])
+        @endif
     </div>
 @endsection
+
+@if (! $user->isLead())
+    @push('modals')
+        @include('profile.partials.edit-modal')
+    @endpush
+@endif
+
+@if ($user->isSuperAdmin() && $user->mustChangePassword())
+    @push('modals')
+        @include('auth.partials.choose-password-modal')
+    @endpush
+@endif

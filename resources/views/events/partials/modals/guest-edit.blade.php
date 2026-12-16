@@ -42,11 +42,6 @@
                         @include('events.partials.guest-ticket-preset', ['prefix' => 'guest-edit', 'partySize' => old('party_size', $editGuest->party_size)])
                         <div class="row">
                             <div class="col-md-6">
-                                <x-field name="table_name" label="{{ __('Table name') }}">
-                                    <x-input id="guest-edit-table_name" name="table_name" value="{{ old('table_name', $editGuest->table_name) }}" maxlength="40" />
-                                </x-field>
-                            </div>
-                            <div class="col-md-6">
                                 <x-field name="rsvp_status" label="{{ __('Reply') }}">
                                     <select id="guest-edit-rsvp_status" name="rsvp_status" class="form-select">
                                         @foreach ($statuses as $status)
@@ -54,12 +49,6 @@
                                         @endforeach
                                     </select>
                                 </x-field>
-                            </div>
-                            <div class="col-md-6 d-flex align-items-end">
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" value="1" id="guest-edit-is_vip" name="is_vip" @checked(old('is_vip', $editGuest->is_vip))>
-                                    <label class="form-check-label" for="guest-edit-is_vip">{{ __('VIP guest') }}</label>
-                                </div>
                             </div>
                         </div>
                         <x-field name="notes" label="{{ __('Notes') }}">

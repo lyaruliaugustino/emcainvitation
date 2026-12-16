@@ -145,6 +145,11 @@
                                     </a>
                                 </li>
                                 <li>
+                                    <a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('profile.edit') }}">
+                                        <i class="fi fi-rr-user scale-1x"></i> {{ __('Profile details') }}
+                                    </a>
+                                </li>
+                                <li>
                                     <button class="dropdown-item d-flex align-items-center gap-2" type="button" data-bs-toggle="modal" data-bs-target="#onboardHostModal">
                                         <i class="fi fi-rr-user-add scale-1x"></i> {{ __('Onboard a host') }}
                                     </button>

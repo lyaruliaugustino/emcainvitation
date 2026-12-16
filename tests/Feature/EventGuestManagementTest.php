@@ -213,7 +213,7 @@ test('guests live on their own workspace page and another host cannot open it', 
         ->assertNotFound();
 });
 
-test('vip filter shows only vip guests on the guests page', function () {
+test('the guests page does not offer a VIP filter', function () {
     $host = User::factory()->create();
     $event = Event::factory()->for($host)->create();
     Guest::factory()->for($event)->create(['name' => 'VIP Neema', 'is_vip' => true]);
@@ -222,23 +222,22 @@ test('vip filter shows only vip guests on the guests page', function () {
     $this->actingAs($host)
         ->get(route('events.guests.index', ['event' => $event, 'vip' => 1]))
         ->assertOk()
-        ->assertSee('id="vip-filter"', false)
-        ->assertDontSee(__('Show guests'))
-        ->assertViewHas('vipOnly', true)
+        ->assertDontSee('id="vip-filter"', false)
+        ->assertDontSee(__('VIP only'))
+        ->assertDontSee(__('VIP guest'))
         ->assertViewHas('guests', function ($guests): bool {
-            return $guests->count() === 1
-                && $guests->first()?->name === 'VIP Neema';
+            return $guests->count() === 2;
         });
 });
 
-test('import runs through the queue job, accepts vip, and reports bad rows', function () {
+test('import runs through the queue job and reports bad rows', function () {
     Storage::fake('local');
     $host = User::factory()->create();
     $event = Event::factory()->for($host)->create();
 
     $csv = implode("\n", [
-        'name,phone,email,gender,party_size,notes,table_name,is_vip',
-        'Asha Mushi,0712000001,asha@example.com,female,1,Family,A1,yes',
+        'name,phone,email,gender,party_size,notes',
+        'Asha Mushi,0712000001,asha@example.com,female,1,Family',
         ',0712000002,bad@example.com,female,1,,,',
         'Bad Gender,0712000003,badg@example.com,alien,1,,,',
     ]);
@@ -252,7 +251,7 @@ test('import runs through the queue job, accepts vip, and reports bad rows', fun
         ->assertSessionHas('import_errors');
 
     expect($event->guests()->count())->toBe(1)
-        ->and($event->guests()->sole()->is_vip)->toBeTrue()
+        ->and($event->guests()->sole()->is_vip)->toBeFalse()
         ->and($event->guests()->sole()->name)->toBe('Asha Mushi');
 });
 

@@ -7,24 +7,6 @@
     $editGuest = $editGuest ?? null;
 @endphp
 <section id="guests" class="mt-1">
-    <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap gap-3 align-items-center justify-content-between">
-            <div class="flex-grow-1">
-                <h2 class="h6 mb-1">{{ __('Guest signup link') }}</h2>
-                <p class="mb-0 text-body">{{ __('Share this link so people can add themselves (and an optional pledge).') }}</p>
-                <code class="d-block mt-2 text-break" data-registration-url>{{ $event->registrationUrl() }}</code>
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-outline-secondary" data-copy-registration-url data-copied="{{ __('Link copied') }}"><i class="fi fi-rr-copy me-1" aria-hidden="true"></i>{{ __('Copy link') }}</button>
-                <a class="btn btn-outline-primary" href="{{ $event->registrationUrl() }}" target="_blank" rel="noopener"><i class="fi fi-rr-eye me-1" aria-hidden="true"></i>{{ __('Open form') }}</a>
-                <form method="POST" action="{{ route('events.registration.rotate', $event) }}" data-emca-confirm="{{ __('Create a new signup link? The old link will stop working.') }}">
-                    @csrf
-                    <button type="submit" class="btn btn-light"><i class="fi fi-rr-rotate-right me-1" aria-hidden="true"></i>{{ __('New link') }}</button>
-                </form>
-            </div>
-        </div>
-    </div>
-
     <div class="row g-3 mb-3">
         @foreach ([
             [__('Guests'), $event->guests_count, 'bg-primary', 'fi-sr-users'],
@@ -48,26 +30,7 @@
 
     <div class="card mb-3">
         <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <form method="GET" action="{{ route('events.guests.index', $event) }}" class="d-flex flex-wrap align-items-center gap-2 flex-grow-1" id="guest-filters">
-                <input name="q" value="{{ request('q') }}" placeholder="{{ __('Name, phone, or card') }}" class="form-control form-control-sm" style="width: 11rem; max-width: 100%;" aria-label="{{ __('Name, phone, or card') }}">
-                <div class="emca-filter-pills" role="group" aria-label="{{ __('Reply') }}">
-                    <a href="{{ route('events.guests.index', array_filter(['event' => $event, 'q' => request('q') ?: null, 'vip' => $vipOnly ? 1 : null])) }}" @class(['active' => $rsvpFilter === ''])>{{ __('All') }}</a>
-                    @foreach (\App\RsvpStatus::cases() as $status)
-                        <a
-                            href="{{ route('events.guests.index', array_filter(['event' => $event, 'q' => request('q') ?: null, 'rsvp' => $status->value, 'vip' => $vipOnly ? 1 : null])) }}"
-                            @class(['active' => $rsvpFilter === $status->value])
-                        >{{ $status->label() }}</a>
-                    @endforeach
-                </div>
-                <div class="form-check mb-0">
-                    <input class="form-check-input" type="checkbox" value="1" id="vip-filter" name="vip" @checked($vipOnly ?? false) onchange="this.form.requestSubmit()">
-                    <label class="form-check-label small" for="vip-filter">{{ __('VIP only') }}</label>
-                </div>
-                @if ($rsvpFilter !== '')
-                    <input type="hidden" name="rsvp" value="{{ $rsvpFilter }}">
-                @endif
-                <x-button variant="secondary" class="btn-sm text-nowrap flex-shrink-0"><i class="fi fi-rr-search me-1" aria-hidden="true"></i>{{ __('Search') }}</x-button>
-            </form>
+            <h2 class="card-title mb-0">{{ __('Guest list') }}</h2>
             <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#guest-add-modal">
                     <i class="fi fi-rr-user-add me-1" aria-hidden="true"></i>{{ __('Add guest') }}
@@ -75,30 +38,27 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#guest-import-modal">
                     <i class="fi fi-rr-file-import me-1" aria-hidden="true"></i>{{ __('Import CSV') }}
                 </button>
-                <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#guest-group-modal">
-                    {{ __('Guest groups') }}
-                </button>
-                @if ($event->moduleEnabled('seating'))
-                    <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#guest-seating-modal">
-                        <i class="fi fi-rr-apps me-1" aria-hidden="true"></i>{{ __('Seating') }}
-                    </button>
-                @endif
-                @if ($event->moduleEnabled('guestbook'))
-                    <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#guest-guestbook-modal">
-                        <i class="fi fi-rr-comment me-1" aria-hidden="true"></i>{{ __('Guestbook') }}
-                    </button>
-                @endif
-                @if ($event->moduleEnabled('guest_gala'))
-                    <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#guest-gala-modal">
-                        <i class="fi fi-rr-picture me-1" aria-hidden="true"></i>{{ __('Guest Gala') }}
-                    </button>
-                @endif
-                @if ($event->moduleEnabled('gift_registry'))
-                    <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#guest-gift-registry-modal">
-                        <i class="fi fi-rr-gift me-1" aria-hidden="true"></i>{{ __('Gift registry') }}
-                    </button>
-                @endif
             </div>
+        </div>
+        <div class="px-3 py-3 border-bottom">
+            <form method="GET" action="{{ route('events.guests.index', $event) }}" class="d-flex flex-column gap-3" id="guest-filters">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <input name="q" value="{{ request('q') }}" placeholder="{{ __('Name, phone, or card') }}" class="form-control form-control-sm" style="width: 16rem; max-width: 100%;" aria-label="{{ __('Name, phone, or card') }}">
+                    @if ($rsvpFilter !== '')
+                        <input type="hidden" name="rsvp" value="{{ $rsvpFilter }}">
+                    @endif
+                    <x-button variant="secondary" class="btn-sm text-nowrap flex-shrink-0"><i class="fi fi-rr-search me-1" aria-hidden="true"></i>{{ __('Search') }}</x-button>
+                </div>
+                <div class="emca-filter-pills" role="group" aria-label="{{ __('Reply') }}">
+                    <a href="{{ route('events.guests.index', array_filter(['event' => $event, 'q' => request('q') ?: null])) }}" @class(['active' => $rsvpFilter === ''])>{{ __('All') }}</a>
+                    @foreach (\App\RsvpStatus::cases() as $status)
+                        <a
+                            href="{{ route('events.guests.index', array_filter(['event' => $event, 'q' => request('q') ?: null, 'rsvp' => $status->value])) }}"
+                            @class(['active' => $rsvpFilter === $status->value])
+                        >{{ $status->label() }}</a>
+                    @endforeach
+                </div>
+            </form>
         </div>
 
         <div class="table-responsive emca-data-panel" data-simplebar>
@@ -118,12 +78,9 @@
                     @forelse ($guests as $guest)
                         <tr>
                             <td>
-                                <p class="fw-semibold mb-0">{{ $guest->name }}@if ($guest->is_vip) <span class="badge text-bg-warning">{{ __('VIP') }}</span>@endif</p>
+                                <p class="fw-semibold mb-0">{{ $guest->name }}</p>
                                 @if ($guest->phone)
                                     <p class="text-body mb-0">{{ $guest->phone }}</p>
-                                @endif
-                                @if ($guest->table_name)
-                                    <p class="text-body mb-0">{{ __('Table') }} {{ $guest->table_name }}</p>
                                 @endif
                                 @if (filled($guest->meal_preference))
                                     <p class="text-body mb-0">{{ __('Meal') }}: {{ $guest->meal_preference }}</p>
@@ -192,16 +149,29 @@
             <div class="card-footer">{{ $guests->links('pagination::bootstrap-5') }}</div>
         @endif
     </div>
+
+    <div class="card">
+        <div class="card-body d-flex flex-wrap gap-3 align-items-center justify-content-between">
+            <div class="flex-grow-1">
+                <h2 class="h6 mb-1">{{ __('Guest signup link') }}</h2>
+                <p class="mb-0 text-body">{{ __('Share this link so people can add themselves (and an optional pledge).') }}</p>
+                <code class="d-block mt-2 text-break" data-registration-url>{{ $event->registrationUrl() }}</code>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-secondary" data-copy-registration-url data-copied="{{ __('Link copied') }}"><i class="fi fi-rr-copy me-1" aria-hidden="true"></i>{{ __('Copy link') }}</button>
+                <a class="btn btn-outline-primary" href="{{ $event->registrationUrl() }}" target="_blank" rel="noopener"><i class="fi fi-rr-eye me-1" aria-hidden="true"></i>{{ __('Open form') }}</a>
+                <form method="POST" action="{{ route('events.registration.rotate', $event) }}" data-emca-confirm="{{ __('Create a new signup link? The old link will stop working.') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-light"><i class="fi fi-rr-rotate-right me-1" aria-hidden="true"></i>{{ __('New link') }}</button>
+                </form>
+            </div>
+        </div>
+    </div>
 </section>
 
 @include('events.partials.modals.guest-add')
 @include('events.partials.modals.guest-import')
-@include('events.partials.modals.guest-group')
 @include('events.partials.modals.guest-edit')
-@include('events.partials.modals.guest-seating')
-@include('events.partials.modals.guest-guestbook')
-@include('events.partials.modals.guest-gala')
-@include('events.partials.modals.guest-gift-registry')
 
 <script>
     document.addEventListener('change', (event) => {

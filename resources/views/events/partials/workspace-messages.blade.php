@@ -25,17 +25,7 @@
                             <select name="audience" class="{{ $control }} mb-2" aria-label="{{ __('Who receives it') }}">
                                 <option value="waiting">{{ __('Everyone still waiting') }}</option>
                                 <option value="unreplied">{{ __('Only people who have not replied') }}</option>
-                                @if ($guestGroups->isNotEmpty())
-                                    <option value="group">{{ __('A guest group') }}</option>
-                                @endif
                             </select>
-                            @if ($guestGroups->isNotEmpty())
-                                <select name="group_id" class="{{ $control }} mb-2" aria-label="{{ __('Guest group') }}">
-                                    @foreach ($guestGroups as $group)
-                                        <option value="{{ $group->id }}">{{ $group->name }}</option>
-                                    @endforeach
-                                </select>
-                            @endif
                             <select name="channel" class="{{ $control }} mb-2" aria-label="{{ __('Channel') }}">
                                 @foreach (\App\MessageChannel::cases() as $channel)
                                     @continue(! $channel->isEventChannel())

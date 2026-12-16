@@ -59,6 +59,7 @@
                     ['label' => __('Event categories'), 'icon' => 'fi-rr-apps', 'route' => 'admin.event-categories.index', 'active' => 'admin.event-categories.*'],
                 ],
                 __('System') => [
+                    ['label' => __('Profile details'), 'icon' => 'fi-rr-user', 'route' => 'profile.edit', 'active' => 'profile.edit'],
                     ['label' => __('SMS & security'), 'icon' => 'fi-rr-settings', 'route' => 'admin.settings.edit', 'active' => 'admin.settings.*'],
                 ],
                 __('Public website') => [

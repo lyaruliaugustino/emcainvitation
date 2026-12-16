@@ -28,9 +28,6 @@
                     @if ($pledge)
                         <p class="mb-2">
                             <span class="fw-semibold">TZS {{ number_format($pledge->amount) }}</span>
-                            @if ($pledge->tier)
-                                <span class="text-body"> · {{ $pledge->tier->label }}</span>
-                            @endif
                         </p>
                         <p class="text-body mb-3">{{ __('Pay the host using one of the accounts below. Then tell us you have paid so the host can confirm. Emca does not collect this money.') }}</p>
                     @else

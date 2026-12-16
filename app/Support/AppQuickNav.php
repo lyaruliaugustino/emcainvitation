@@ -84,21 +84,6 @@ final class AppQuickNav
         if ($event->moduleEnabled('budget')) {
             $items[] = self::item(__('Budget'), route('events.budget.index', $event), 'fi-rr-calculator', $group, "budget money bajeti {$title}");
         }
-        if ($event->moduleEnabled('seating')) {
-            $items[] = self::item(__('Seating'), route('events.guests.index', ['event' => $event, 'modal' => 'seating']), 'fi-rr-apps', $group, "seating tables meza seats {$title}");
-        }
-
-        if ($event->moduleEnabled('guest_gala')) {
-            $items[] = self::item(__('Guest Gala'), route('events.guests.index', ['event' => $event, 'modal' => 'guest-gala']), 'fi-rr-picture', $group, "guest gala gallery photos picha {$title}");
-        }
-
-        if ($event->moduleEnabled('guestbook')) {
-            $items[] = self::item(__('Guestbook'), route('events.guests.index', ['event' => $event, 'modal' => 'guestbook']), 'fi-rr-comment', $group, "guestbook wishes messages salamu {$title}");
-        }
-
-        if ($event->moduleEnabled('gift_registry')) {
-            $items[] = self::item(__('Gift registry'), route('events.guests.index', ['event' => $event, 'modal' => 'gift-registry']), 'fi-rr-gift', $group, "gift registry zawadi presents {$title}");
-        }
         if ($event->moduleEnabled('tasks')) {
             $items[] = self::item(__('Tasks'), route('events.tasks.index', $event), 'fi-rr-checkbox', $group, "tasks todo kazi {$title}");
         }

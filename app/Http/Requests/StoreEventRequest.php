@@ -115,7 +115,7 @@ class StoreEventRequest extends FormRequest
     }
 
     /**
-     * @return list<array{name: string, phone: ?string, is_vip: bool}>
+     * @return list<array{name: string, phone: ?string}>
      */
     private function normalizeDraftGuests(mixed $value): array
     {
@@ -144,7 +144,6 @@ class StoreEventRequest extends FormRequest
             $guests[] = [
                 'name' => $name,
                 'phone' => filled($guest['phone'] ?? null) ? trim((string) $guest['phone']) : null,
-                'is_vip' => filter_var($guest['is_vip'] ?? false, FILTER_VALIDATE_BOOLEAN),
             ];
         }
 
@@ -211,17 +210,12 @@ class StoreEventRequest extends FormRequest
             'enabled_modules.messages' => ['sometimes', 'boolean'],
             'enabled_modules.pledges' => ['sometimes', 'boolean'],
             'enabled_modules.budget' => ['sometimes', 'boolean'],
-            'enabled_modules.seating' => ['sometimes', 'boolean'],
-            'enabled_modules.guest_gala' => ['sometimes', 'boolean'],
-            'enabled_modules.guestbook' => ['sometimes', 'boolean'],
-            'enabled_modules.gift_registry' => ['sometimes', 'boolean'],
             'enabled_modules.tasks' => ['sometimes', 'boolean'],
             'enabled_modules.vendors' => ['sometimes', 'boolean'],
             'text_slots' => ['nullable', 'array'],
             'draft_guests' => ['nullable', 'array', 'max:50'],
             'draft_guests.*.name' => ['required', 'string', 'max:120'],
             'draft_guests.*.phone' => ['nullable', 'string', 'max:30'],
-            'draft_guests.*.is_vip' => ['sometimes', 'boolean'],
         ];
     }
 

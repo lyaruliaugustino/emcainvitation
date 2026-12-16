@@ -58,6 +58,7 @@ class UserController extends Controller
         Gate::authorize('view', $user);
 
         $user->loadCount('events');
+        $user->load('contactDetails');
 
         return view('admin.users.show', [
             'user' => $user,

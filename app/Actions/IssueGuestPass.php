@@ -3,8 +3,10 @@
 namespace App\Actions;
 
 use App\GuestGender;
+use App\Models\Contact;
 use App\Models\Event;
 use App\Models\Guest;
+use App\Models\User;
 use App\RsvpStatus;
 use App\Support\EventPledgeGate;
 use Illuminate\Support\Str;
@@ -36,6 +38,20 @@ class IssueGuestPass
         $guest->claim_token = $gated ? Str::random(40) : null;
         $guest->card_issued_at = $gated ? null : now();
         $guest->save();
+
+        if (! $event->relationLoaded('user')) {
+            $event->load('user');
+        }
+
+        if ($event->user instanceof User) {
+            Contact::remember(
+                $event->user,
+                $guest->name,
+                $guest->phone,
+                $guest->email,
+                $guest->gender?->value,
+            );
+        }
 
         return $guest;
     }

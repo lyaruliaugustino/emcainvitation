@@ -20,25 +20,14 @@ test('host can manage gift registry items and guests can reserve', function () {
             'quantity' => 2,
             'sort_order' => 1,
         ])
-        ->assertRedirect(route('events.guests.index', ['event' => $event, 'modal' => 'gift-registry']));
+        ->assertNotFound();
 
-    $item = $event->giftRegistryItems()->sole();
-    expect($item->title)->toBe('Kitchen set');
+    expect($event->giftRegistryItems()->count())->toBe(0);
 
     $this->get(route('invitations.show', $guest->token))
         ->assertOk()
-        ->assertSee('data-jp-gift-registry', false)
-        ->assertSee('Kitchen set')
-        ->assertSee(__('Reserve'));
-
-    $this->post(route('invitations.gift-registry.claim', [$guest->token, $item]))
-        ->assertRedirect(route('invitations.show', $guest->token));
-
-    expect($item->fresh()->claimedCount())->toBe(1);
-
-    $this->post(route('invitations.gift-registry.claim', [$guest->token, $item]))
-        ->assertRedirect()
-        ->assertSessionHasErrors('item');
+        ->assertDontSee('data-jp-gift-registry', false)
+        ->assertDontSee(__('Reserve'));
 });
 
 test('gift registry host page is forbidden to other hosts and when module is off', function () {
@@ -51,13 +40,13 @@ test('gift registry host page is forbidden to other hosts and when module is off
 
     $this->actingAs($host)
         ->get(route('events.gift-registry.index', $event))
-        ->assertRedirect(route('events.guests.index', ['event' => $event, 'modal' => 'gift-registry']));
+        ->assertNotFound();
 
     $this->actingAs($host)
-        ->get(route('events.guests.index', ['event' => $event, 'modal' => 'gift-registry']))
+        ->get(route('events.guests.index', $event))
         ->assertOk()
-        ->assertSee('id="guest-gift-registry-modal"', false)
-        ->assertSee('Blender');
+        ->assertDontSee('id="guest-gift-registry-modal"', false)
+        ->assertDontSee('Blender');
 
     $this->actingAs($other)
         ->get(route('events.gift-registry.index', $event))

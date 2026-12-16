@@ -7,7 +7,6 @@ use App\Http\Requests\Concerns\AuthorizesOwnedEvent;
 use App\Models\Event;
 use App\Models\Guest;
 use App\RsvpStatus;
-use App\Support\EventPledgeGate;
 use App\Support\GuestRoster;
 use App\Support\GuestTicketPresets;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -75,7 +74,6 @@ class StoreGuestRequest extends FormRequest
     public function rules(): array
     {
         $event = $this->route('event');
-        $gated = $event instanceof Event && EventPledgeGate::requiresPaidPledge($event);
         $creating = $this->isMethod('post');
 
         $preset = $this->input('ticket_preset');
@@ -101,7 +99,6 @@ class StoreGuestRequest extends FormRequest
                 Rule::excludeIf(! $creating),
                 'nullable',
                 'integer',
-                Rule::requiredIf($creating && $gated && $event->pledgeTiers()->exists()),
                 Rule::exists('event_pledge_tiers', 'id')->where(
                     fn ($query) => $event instanceof Event ? $query->where('event_id', $event->id) : $query->whereRaw('0 = 1')
                 ),

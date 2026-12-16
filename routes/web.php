@@ -34,16 +34,15 @@ use App\Http\Controllers\EventDesignController;
 use App\Http\Controllers\EventPackageController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\EventSettingsController;
+use App\Http\Controllers\EventTableController;
 use App\Http\Controllers\EventTaskController;
 use App\Http\Controllers\GiftRegistryController;
 use App\Http\Controllers\GuestbookController;
 use App\Http\Controllers\GuestController;
-use App\Http\Controllers\GuestGalaController;
 use App\Http\Controllers\GuestGroupController;
 use App\Http\Controllers\GuestPledgeClaimController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvitationController;
-use App\Http\Controllers\InvitationGalaPhotoController;
 use App\Http\Controllers\InvitationGiftRegistryController;
 use App\Http\Controllers\InvitationGuestbookController;
 use App\Http\Controllers\LocaleController;
@@ -125,9 +124,6 @@ Route::post('/door/{token}/otp', [DoorController::class, 'sendCode'])->middlewar
 Route::post('/door/{token}/otp/verify', [DoorController::class, 'verifyCode'])->middleware('throttle:10,1')->name('doors.otp.verify');
 Route::post('/door/{token}', [DoorController::class, 'store'])->middleware('throttle:30,1')->name('doors.store');
 Route::post('/i/{token}', [InvitationController::class, 'rsvp'])->middleware('throttle:invitations-rsvp')->name('invitations.rsvp');
-Route::post('/i/{token}/gala-photos', [InvitationGalaPhotoController::class, 'store'])
-    ->middleware('throttle:invitations-gala')
-    ->name('invitations.gala.store');
 Route::post('/i/{token}/guestbook', [InvitationGuestbookController::class, 'store'])
     ->middleware('throttle:invitations-guestbook')
     ->name('invitations.guestbook.store');
@@ -233,8 +229,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('events/{event}/seating/print', [SeatingController::class, 'print'])->name('events.seating.print');
         Route::put('events/{event}/seating/guests/{guest}', [SeatingController::class, 'assign'])->name('events.seating.assign');
         Route::post('events/{event}/seating/rename', [SeatingController::class, 'rename'])->name('events.seating.rename');
-        Route::get('events/{event}/guest-gala', [GuestGalaController::class, 'index'])->name('events.guest-gala.index');
-        Route::delete('events/{event}/guest-gala/{photo}', [GuestGalaController::class, 'destroy'])->name('events.guest-gala.destroy');
+        Route::post('events/{event}/tables', [EventTableController::class, 'store'])->name('events.tables.store');
+        Route::delete('events/{event}/tables/{table}', [EventTableController::class, 'destroy'])->name('events.tables.destroy');
         Route::get('events/{event}/guestbook', [GuestbookController::class, 'index'])->name('events.guestbook.index');
         Route::delete('events/{event}/guestbook/{wish}', [GuestbookController::class, 'destroy'])->name('events.guestbook.destroy');
         Route::get('events/{event}/gift-registry', [GiftRegistryController::class, 'index'])->name('events.gift-registry.index');
@@ -257,6 +253,7 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('events/{event}/groups/{group}', [GuestGroupController::class, 'destroy'])->name('events.groups.destroy');
 
         Route::post('events/{event}/guests', [GuestController::class, 'store'])->name('events.guests.store');
+        Route::post('events/{event}/guests/from-event', [GuestController::class, 'copyFromEvent'])->name('events.guests.copy');
         Route::put('events/{event}/guests/{guest}', [GuestController::class, 'update'])->name('events.guests.update');
         Route::post('events/{event}/guests/{guest}/regenerate-token', [GuestController::class, 'regenerateToken'])->name('events.guests.regenerate-token');
         Route::delete('events/{event}/guests/{guest}', [GuestController::class, 'destroy'])->name('events.guests.destroy');

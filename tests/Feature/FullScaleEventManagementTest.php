@@ -98,7 +98,7 @@ test('creating an event stores schedule rsvp config and redirects to guests', fu
     $seeded = Event::query()->where('title', 'Seeded Guests Event')->sole();
 
     expect($seeded->guests()->count())->toBe(2)
-        ->and($seeded->guests()->where('is_vip', true)->count())->toBe(1);
+        ->and($seeded->guests()->where('is_vip', true)->count())->toBe(0);
 });
 
 test('event status transitions enforce allowed moves', function () {
@@ -165,7 +165,7 @@ test('rsvp respects deadline plus-ones and max attendance', function () {
     ])->assertRedirect()->assertSessionHasErrors('party_size');
 });
 
-test('vip guests can be filtered on the event workspace', function () {
+test('the guests page lists every guest when a vip query is present', function () {
     $host = User::factory()->create();
     $event = Event::factory()->for($host)->create();
     Guest::factory()->for($event)->vip()->create(['name' => 'Vip Person']);
@@ -174,11 +174,11 @@ test('vip guests can be filtered on the event workspace', function () {
     $this->actingAs($host)
         ->get(route('events.guests.index', ['event' => $event, 'vip' => 1]))
         ->assertOk()
-        ->assertViewHas('guests', fn ($guests): bool => $guests->count() === 1 && $guests->first()->name === 'Vip Person')
-        ->assertViewHas('vipOnly', true);
+        ->assertDontSee(__('VIP only'))
+        ->assertViewHas('guests', fn ($guests): bool => $guests->count() === 2);
 });
 
-test('rsvp csv export includes vip and reply columns', function () {
+test('rsvp csv export includes the reply and leaves out vip', function () {
     $host = User::factory()->create();
     $event = Event::factory()->for($host)->create();
     Guest::factory()->for($event)->vip()->attending()->create(['name' => 'Export Guest']);
@@ -189,7 +189,10 @@ test('rsvp csv export includes vip and reply columns', function () {
 
     $content = $response->streamedContent();
 
-    expect($content)->toContain('Export Guest')->toContain('yes');
+    expect($content)->toContain('Export Guest')
+        ->and($content)->toContain('attending')
+        ->and($content)->not->toContain('VIP')
+        ->and($content)->not->toContain('yes');
 });
 
 test('gateway verification credits a pending top-up payment intent', function () {

@@ -64,6 +64,65 @@
 
         highlightEventSection();
         dismissSuccessMessages();
+        scrollSidebarToActive();
+    };
+
+    const scrollSidebarToActive = () => {
+        const nav = document.querySelector('.app-navbar');
+
+        if (!nav) {
+            return;
+        }
+
+        const reveal = () => {
+            window.SimpleBar?.instances?.get(nav)?.recalculate();
+
+            const active = [...nav.querySelectorAll('a.menu-link.active')].at(-1);
+
+            if (!active) {
+                return;
+            }
+
+            const scroller = nav.querySelector('.simplebar-content-wrapper') ?? nav;
+            const scrollerBox = scroller.getBoundingClientRect();
+            const itemBox = active.getBoundingClientRect();
+            const padding = 8;
+
+            if (itemBox.top >= scrollerBox.top + padding && itemBox.bottom <= scrollerBox.bottom - padding) {
+                return;
+            }
+
+            const top = scroller.scrollTop
+                + (itemBox.top - scrollerBox.top)
+                - ((scroller.clientHeight - itemBox.height) / 2);
+
+            scroller.scrollTo({
+                top: Math.max(0, top),
+                behavior: 'smooth',
+            });
+        };
+
+        const animated = window.jQuery
+            ? [...nav.querySelectorAll('.menu-inner')].filter((inner) => window.jQuery(inner).is(':animated'))
+            : [];
+
+        if (animated.length === 0) {
+            window.requestAnimationFrame(reveal);
+
+            return;
+        }
+
+        let remaining = animated.length;
+
+        animated.forEach((inner) => {
+            window.jQuery(inner).promise().done(() => {
+                remaining -= 1;
+
+                if (remaining === 0) {
+                    reveal();
+                }
+            });
+        });
     };
 
     const dismissSuccessMessages = () => {

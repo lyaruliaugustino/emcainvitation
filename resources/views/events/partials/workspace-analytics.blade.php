@@ -106,21 +106,13 @@
             </div>
         </div>
 
-        @if ($analytics->vip > 0 || $analytics->mealsAnswered !== null)
+        @if ($analytics->mealsAnswered !== null)
             <div class="card">
                 <div class="card-body d-flex flex-wrap gap-3 align-items-center">
-                    @if ($analytics->vip > 0)
-                        <a href="{{ $vipUrl }}" class="text-decoration-none text-body">
-                            <strong>{{ number_format($analytics->vip) }}</strong>
-                            <span class="text-body-secondary">{{ __('VIP') }}</span>
-                        </a>
-                    @endif
-                    @if ($analytics->mealsAnswered !== null)
-                        <a href="{{ $guestsIndex }}" class="text-decoration-none text-body">
-                            <strong>{{ number_format($analytics->mealsAnswered) }}</strong>
-                            <span class="text-body-secondary">{{ __('Meal replies') }}</span>
-                        </a>
-                    @endif
+                    <a href="{{ $guestsIndex }}" class="text-decoration-none text-body">
+                        <strong>{{ number_format($analytics->mealsAnswered) }}</strong>
+                        <span class="text-body-secondary">{{ __('Meal replies') }}</span>
+                    </a>
                 </div>
             </div>
         @endif

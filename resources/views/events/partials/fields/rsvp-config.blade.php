@@ -95,18 +95,6 @@
 />
 <p class="small text-body-secondary mb-3">{{ __('When this is on, the public invitation asks attending guests for a meal choice.') }}</p>
 
-<x-field name="gift_registry_url" :for="$inputId('gift_registry_url')" :bag="$errorBag" label="{{ __('Gift registry URL') }}">
-    <x-input
-        name="gift_registry_url"
-        :id="$inputId('gift_registry_url')"
-        :bag="$errorBag"
-        type="url"
-        value="{{ $previous('gift_registry_url', $current->gift_registry_url ?? '') }}"
-        data-draft-field
-        autocomplete="off"
-    />
-</x-field>
-
 @include('events.partials.fields.modules', compact(
     'control',
     'current',

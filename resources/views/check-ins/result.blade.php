@@ -25,7 +25,7 @@
                             .
                         @endif
                     </p>
-                    <p class="text-body mb-0">{{ __('Party size :count', ['count' => $guest->party_size]) }}@if ($guest->table_name), {{ __('Table') }} {{ $guest->table_name }}@endif, {{ $guest->rsvp_status->label() }}</p>
+                    <p class="text-body mb-0">{{ __('Party size :count', ['count' => $guest->party_size]) }}, {{ $guest->rsvp_status->label() }}</p>
                 </div>
             </div>
         </div>

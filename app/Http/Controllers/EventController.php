@@ -123,11 +123,10 @@ class EventController extends Controller
                 break;
             }
 
-            $guest = $issueGuestPass->handle($event, [
+            $issueGuestPass->handle($event, [
                 'name' => $draftGuest['name'],
                 'phone' => $draftGuest['phone'] ?? null,
             ]);
-            $guest->forceFill(['is_vip' => (bool) ($draftGuest['is_vip'] ?? false)])->save();
         }
 
         $recordActivity->handle(
@@ -220,7 +219,7 @@ class EventController extends Controller
 
         return response()->streamDownload(function () use ($event): void {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['Name', 'Phone', 'Email', 'VIP', 'RSVP', 'Party size', 'Table', 'Sent at', 'Opened at', 'Checked in at']);
+            fputcsv($handle, ['Name', 'Phone', 'Email', 'RSVP', 'Party size', 'Sent at', 'Opened at', 'Checked in at']);
 
             $event->guests()->orderBy('name')->chunk(200, function ($guests) use ($handle): void {
                 foreach ($guests as $guest) {
@@ -228,10 +227,8 @@ class EventController extends Controller
                         CsvSafe::cell($guest->name),
                         CsvSafe::cell($guest->phone),
                         CsvSafe::cell($guest->email),
-                        $guest->is_vip ? 'yes' : 'no',
                         CsvSafe::cell($guest->rsvp_status?->value),
                         CsvSafe::cell($guest->party_size),
-                        CsvSafe::cell($guest->table_name),
                         CsvSafe::cell(optional($guest->sent_at)?->toIso8601String()),
                         CsvSafe::cell(optional($guest->opened_at)?->toIso8601String()),
                         CsvSafe::cell(optional($guest->checked_in_at)?->toIso8601String()),

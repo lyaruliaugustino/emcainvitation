@@ -99,7 +99,7 @@ test('analytics aggregates include rates and attending seats', function () {
         ->assertSee(__('Guest funnel'))
         ->assertSee(__('Open rate'))
         ->assertSee(__('Meal replies'))
-        ->assertSee(__('VIP'))
+        ->assertDontSee(__('VIP'))
         ->assertSee('data-emca-chart="capacity"', false)
         ->assertSee('data-emca-style="compact"', false)
         ->assertSee('5 / 120', false)

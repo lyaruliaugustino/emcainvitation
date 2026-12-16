@@ -101,7 +101,7 @@ test('a committee member must verify by SMS before checking guests in', function
         ->assertSee('data-door-result="verified"', false)
         ->assertSee('Asha Mushi')
         ->assertSee(__('Party size :count', ['count' => 3]))
-        ->assertSee('High table')
+        ->assertDontSee('High table')
         ->assertDontSee('0712345678');
 
     expect($guest->refresh()->checked_in_at)->not->toBeNull();

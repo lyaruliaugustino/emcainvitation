@@ -114,6 +114,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<UserContactDetail, $this>
+     */
+    public function contactDetails(): HasMany
+    {
+        return $this->hasMany(UserContactDetail::class)->orderBy('id');
+    }
+
+    /**
      * @return HasMany<WalletTransaction, $this>
      */
     public function walletTransactions(): HasMany

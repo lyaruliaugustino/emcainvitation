@@ -936,12 +936,35 @@ const setupSubscriptionForms = () => {
         };
 
         const scrollToPaymentMethods = () => {
-            if (! paymentMethods) {
+            if (! paymentMethods || form.hasAttribute('data-multistep')) {
                 return;
             }
 
             paymentMethods.scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
+
+        form.addEventListener('submit', (event) => {
+            if (! form.hasAttribute('data-multistep')) {
+                return;
+            }
+
+            const step = Number(form.dataset.currentStep || 1);
+            const submitter = event.submitter;
+
+            if (! (submitter instanceof HTMLButtonElement)) {
+                event.preventDefault();
+
+                return;
+            }
+
+            if (submitter.hasAttribute('data-wallet-pay') && step !== 2) {
+                event.preventDefault();
+            }
+
+            if (submitter.hasAttribute('data-step-submit') && step !== 3) {
+                event.preventDefault();
+            }
+        });
 
         form.addEventListener('change', (event) => {
             const target = event.target;

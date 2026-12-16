@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Support\EventModules;
 use App\Support\GuestTicketPresets;
 
-test('host can open seating assign rename and print when the module is on', function () {
+test('seating is not offered on the guests page', function () {
     $host = User::factory()->create();
     $event = Event::factory()->for($host)->create([
         'type' => 'birthday',
@@ -18,41 +18,28 @@ test('host can open seating assign rename and print when the module is on', func
         'table_name' => null,
     ]);
 
-    $this->actingAs($host)
-        ->get(route('events.seating.index', $event))
-        ->assertRedirect(route('events.guests.index', ['event' => $event, 'modal' => 'seating']));
+    expect(EventModules::labels())->not->toHaveKey('seating');
 
     $this->actingAs($host)
-        ->get(route('events.guests.index', ['event' => $event, 'modal' => 'seating']))
+        ->get(route('events.seating.index', $event))
+        ->assertNotFound();
+
+    $this->actingAs($host)
+        ->get(route('events.guests.index', $event))
         ->assertOk()
-        ->assertSee('id="guest-seating-modal"', false)
-        ->assertSee(__('Unassigned'))
+        ->assertDontSee('id="guest-seating-modal"', false)
+        ->assertDontSee(__('Seating'))
         ->assertSee('Asha Mushi');
 
     $this->actingAs($host)
-        ->from(route('events.guests.index', ['event' => $event, 'modal' => 'seating']))
         ->put(route('events.seating.assign', [$event, $guest]), [
             'table_name' => 'Table 1',
         ])
-        ->assertRedirect(route('events.guests.index', ['event' => $event, 'modal' => 'seating']));
-
-    expect($guest->fresh()->table_name)->toBe('Table 1');
-
-    $this->actingAs($host)
-        ->from(route('events.guests.index', ['event' => $event, 'modal' => 'seating']))
-        ->post(route('events.seating.rename', $event), [
-            'from' => 'Table 1',
-            'to' => 'Family',
-        ])
-        ->assertRedirect(route('events.guests.index', ['event' => $event, 'modal' => 'seating']));
-
-    expect($guest->fresh()->table_name)->toBe('Family');
+        ->assertNotFound();
 
     $this->actingAs($host)
         ->get(route('events.seating.print', $event))
-        ->assertOk()
-        ->assertSee('Family')
-        ->assertSee('Asha Mushi');
+        ->assertNotFound();
 });
 
 test('other hosts cannot open seating or move guests', function () {
@@ -85,6 +72,36 @@ test('seating routes return not found when the module is off', function () {
     $this->actingAs($host)
         ->put(route('events.seating.assign', [$event, $guest]), ['table_name' => 'A'])
         ->assertNotFound();
+});
+
+test('a table name is not shown on the invitation or in the message', function () {
+    $event = Event::factory()->create([
+        'enabled_modules' => EventModules::normalize(['seating' => true]),
+    ]);
+    $guest = Guest::factory()->for($event)->create([
+        'name' => 'Asha Mushi',
+        'table_name' => 'High table',
+    ]);
+    $tableLine = __('Your table is :table.', ['table' => 'High table']);
+
+    $this->get(route('invitations.show', $guest->token))
+        ->assertOk()
+        ->assertDontSee('data-jp-table', false)
+        ->assertDontSee($tableLine);
+
+    expect($guest->invitationMessage())->not->toContain($tableLine);
+
+    $hidden = Event::factory()->create([
+        'enabled_modules' => EventModules::normalize(['seating' => false]),
+    ]);
+    $other = Guest::factory()->for($hidden)->create(['table_name' => 'High table']);
+
+    $this->get(route('invitations.show', $other->token))
+        ->assertOk()
+        ->assertDontSee('data-jp-table', false)
+        ->assertDontSee($tableLine);
+
+    expect($other->invitationMessage())->not->toContain($tableLine);
 });
 
 test('guest forms accept headcount presets and reject wakwe on non-wedding events', function () {

@@ -10,9 +10,11 @@ use App\Models\User;
 use App\Support\ChosenInvitationTemplate;
 use App\Support\ChosenSubscriptionPlan;
 use App\Support\WorldLocations;
+use App\UserContactDetailKind;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProfileController extends Controller
 {
@@ -22,13 +24,33 @@ class ProfileController extends Controller
 
         abort_unless($user instanceof User, 403);
 
-        if ($user->isSuperAdmin()) {
-            return redirect()->route('admin.dashboard');
+        if ($user->isLead()) {
+            return view('profile.edit', [
+                'user' => $user,
+                'profileRequired' => ! $user->hasCompletedProfile(),
+            ]);
         }
+
+        if ($user->isSuperAdmin()) {
+            $user->load('contactDetails');
+
+            return view('profile.edit', [
+                'user' => $user,
+                'profileRequired' => false,
+            ]);
+        }
+
+        $user->loadCount('events');
+        $user->load('contactDetails');
 
         return view('profile.edit', [
             'user' => $user,
-            'profileRequired' => ! $user->isLead() && ! $user->hasCompletedProfile(),
+            'profileRequired' => ! $user->hasCompletedProfile(),
+            'events' => $user->events()->with('package:id,name')->withCount('guests')->latest('event_date')->limit(10)->get(),
+            'transactions' => $user->walletTransactions()->with(['event:id,public_id,title', 'recorder:id,name'])->latest()->paginate(10, ['*'], 'statement')->withQueryString(),
+            'topUps' => $user->topUpRequests()->latest()->limit(8)->get(),
+            'spent' => (int) -$user->walletTransactions()->where('amount', '<', 0)->sum('amount'),
+            'toppedUp' => (int) $user->walletTransactions()->where('amount', '>', 0)->sum('amount'),
         ]);
     }
 
@@ -41,6 +63,38 @@ class ProfileController extends Controller
         $user = $request->user();
 
         abort_unless($user instanceof User, 403);
+
+        if ($request->isAccountEdit()) {
+            $validated = $request->safe()->only([
+                'first_name',
+                'last_name',
+                'phone',
+                'email',
+            ]);
+            $phoneChanged = $validated['phone'] !== $user->phone;
+            $attributes = [
+                ...$validated,
+                'name' => trim($validated['first_name'].' '.$validated['last_name']),
+            ];
+
+            if ($request->filled('password')) {
+                $attributes['password'] = $request->validated('password');
+            }
+
+            DB::transaction(function () use ($user, $request, $attributes, $phoneChanged): void {
+                $user->update($attributes);
+
+                if ($phoneChanged) {
+                    $user->forceFill(['phone_verified_at' => null])->save();
+                }
+
+                $this->syncExtraContactDetails($user, $request);
+            });
+
+            return redirect()
+                ->route('profile.edit')
+                ->with('status', __('Your profile details have been saved.'));
+        }
 
         $user->update([
             ...WorldLocations::normalize($request->validated()),
@@ -77,5 +131,38 @@ class ProfileController extends Controller
         return redirect()
             ->route('dashboard')
             ->with('status', __('Your password is saved.'));
+    }
+
+    private function syncExtraContactDetails(User $user, UpdateProfileRequest $request): void
+    {
+        $remove = array_map(intval(...), $request->validated('remove_contact_details') ?? []);
+
+        if ($remove !== []) {
+            $user->contactDetails()->whereIn('id', $remove)->delete();
+        }
+
+        foreach ($request->validated('extra_phones') ?? [] as $phone) {
+            if (! is_string($phone) || $phone === '' || $phone === $user->phone) {
+                continue;
+            }
+
+            $user->contactDetails()->firstOrCreate([
+                'kind' => UserContactDetailKind::Phone,
+                'value' => $phone,
+            ]);
+        }
+
+        $primaryEmail = mb_strtolower($user->email);
+
+        foreach ($request->validated('extra_emails') ?? [] as $email) {
+            if (! is_string($email) || $email === '' || $email === $primaryEmail) {
+                continue;
+            }
+
+            $user->contactDetails()->firstOrCreate([
+                'kind' => UserContactDetailKind::Email,
+                'value' => $email,
+            ]);
+        }
     }
 }

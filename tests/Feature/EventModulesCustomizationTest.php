@@ -14,7 +14,6 @@ test('disabled modules are hidden on the event workspace', function () {
             'pledges' => false,
             'budget' => false,
             'seating' => false,
-            'guest_gala' => false,
             'guestbook' => false,
             'gift_registry' => false,
             'tasks' => false,
@@ -37,7 +36,6 @@ test('disabled modules are hidden on the event workspace', function () {
         ->assertDontSee(route('events.pledges.index', $event), false)
         ->assertDontSee(route('events.budget.index', $event), false)
         ->assertDontSee(__('Open seating'))
-        ->assertDontSee(__('Open Guest Gala'))
         ->assertDontSee(__('Open guestbook'))
         ->assertDontSee(__('Open gift registry'));
 

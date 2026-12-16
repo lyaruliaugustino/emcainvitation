@@ -39,7 +39,7 @@
                     </ul>
                     @if ($quote['guest'])
                         <div class="border rounded p-3 mb-3">
-                            <p class="fw-semibold mb-1">{{ $quote['guest']->name }}@if ($quote['guest']->table_name) · {{ $quote['guest']->table_name }}@endif</p>
+                            <p class="fw-semibold mb-1">{{ $quote['guest']->name }}</p>
                             <p class="mb-0 text-break">{{ $quote['body'] }}</p>
                         </div>
                     @else

@@ -8,9 +8,6 @@
     $openPledgeAdd = request('modal') === 'add' && $editPledge === null;
     $openPledgeEdit = $editPledge !== null;
     $pledgeGuests = $event->guests()->orderBy('name')->get(['id', 'name', 'phone']);
-    $pledgeTiers = $event->relationLoaded('pledgeTiers')
-        ? $event->pledgeTiers->sortBy(['sort_order', 'id'])->values()
-        : $event->pledgeTiers()->orderBy('sort_order')->orderBy('id')->get();
     $payAccounts = old('contribution_pay_accounts', $event->contribution_pay_accounts ?? []);
     $payLabels = \App\Support\EventContributionAccounts::labels();
 @endphp
@@ -66,41 +63,6 @@
                 </form>
             </div>
         </div>
-        <div class="card mb-3">
-            <div class="card-body">
-                <h3 class="h6">{{ __('Contribution levels') }}</h3>
-                <p class="text-body">{{ __('Guests pick one of these amounts when they join. Invitation cards stay locked until you mark a pledge Received.') }}</p>
-                <form method="POST" action="{{ route('events.pledge-tiers.store', $event) }}" class="row g-2 align-items-end mb-3">
-                    @csrf
-                    <div class="col-md-5">
-                        <x-field name="label" label="{{ __('Label') }}">
-                            <x-input name="label" value="{{ old('label') }}" required placeholder="{{ __('VIP table') }}" />
-                        </x-field>
-                    </div>
-                    <div class="col-md-4">
-                        <x-field name="amount" label="{{ __('Amount (TZS)') }}">
-                            <x-input name="amount" type="text" inputmode="numeric" autocomplete="off" data-emca-money value="{{ old('amount') }}" required />
-                        </x-field>
-                    </div>
-                    <div class="col-md-3">
-                        <x-button>{{ __('Add level') }}</x-button>
-                    </div>
-                </form>
-                @forelse ($pledgeTiers as $tier)
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border rounded p-2 mb-2">
-                        <span>{{ $tier->label }} · TZS {{ number_format($tier->amount) }}</span>
-                        <form method="POST" action="{{ route('events.pledge-tiers.destroy', [$event, $tier]) }}" data-emca-confirm="{{ __('Remove this contribution level?') }}">
-                            @csrf
-                            @method('DELETE')
-                            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="fi fi-rr-trash me-1" aria-hidden="true"></i>{{ __('Remove') }}</button>
-                        </form>
-                    </div>
-                @empty
-                    <p class="text-body mb-0">{{ __('No contribution levels yet.') }}</p>
-                @endforelse
-            </div>
-        </div>
-
         <div class="row g-3 align-items-start emca-data-panel" data-simplebar>
             @forelse ($event->pledges as $pledge)
                 <div class="col-md-6">

@@ -9,7 +9,7 @@
     <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
         <h2 class="card-title mb-0">{{ __('Seating') }}</h2>
         <a class="btn btn-sm btn-light" href="{{ route('events.seating.print', $event) }}" target="_blank" rel="noopener">
-            <i class="fi fi-rr-print me-1" aria-hidden="true"></i>{{ __('Print table cards') }}
+            <i class="fi fi-rr-print me-1" aria-hidden="true"></i>{{ __('Print seating list') }}
         </a>
     </div>
     <div class="card-body">
@@ -20,18 +20,49 @@
 
         <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
             <p class="text-body mb-0">
-                {{ __('Assigned seats :assigned of :total.', [
+                {{ __('Seated :assigned of :total people.', [
                     'assigned' => number_format($assignedSeats),
                     'total' => number_format($totalSeats),
                 ]) }}
             </p>
             @if ($seatingEmbedded)
                 <a class="btn btn-sm btn-light" href="{{ route('events.seating.print', $event) }}" target="_blank" rel="noopener">
-                    <i class="fi fi-rr-print me-1" aria-hidden="true"></i>{{ __('Print table cards') }}
+                    <i class="fi fi-rr-print me-1" aria-hidden="true"></i>{{ __('Print seating list') }}
                 </a>
             @endif
         </div>
-        <p class="text-body">{{ __('Create a table by typing its name when you place a guest. Works for any event type.') }}</p>
+        <div class="border rounded p-3 mb-3">
+            <h3 class="h6">{{ __('Contribution tables') }}</h3>
+            @if ($event->moduleEnabled('pledges'))
+                <p class="text-body">{{ __('Optional. Add Diamond, Gold or Silver when notable guests sit apart and each table has its own pledge and a seat count. A plain table name is enough when you do not need that.') }}</p>
+            @else
+                <p class="text-body">{{ __('Optional. Add a table with a seat count when you need to know when it is full. A plain table name is enough when you do not need that.') }}</p>
+            @endif
+            <form method="POST" action="{{ route('events.tables.store', $event) }}" class="row g-2 align-items-end">
+                @csrf
+                <div class="col-md-4">
+                    <x-field name="name" label="{{ __('Table name') }}">
+                        <x-input name="name" value="{{ old('name') }}" maxlength="40" required placeholder="{{ __('Diamond') }}" />
+                    </x-field>
+                </div>
+                <div class="col-md-3">
+                    <x-field name="seat_limit" label="{{ __('Seats (optional)') }}">
+                        <x-input name="seat_limit" type="number" min="1" max="500" value="{{ old('seat_limit') }}" />
+                    </x-field>
+                </div>
+                @if ($event->moduleEnabled('pledges'))
+                    <div class="col-md-3">
+                        <x-field name="amount" label="{{ __('Pledge (optional)') }}">
+                            <x-input name="amount" type="text" inputmode="numeric" autocomplete="off" data-emca-money value="{{ old('amount') }}" />
+                        </x-field>
+                    </div>
+                @endif
+                <div class="col-md-2">
+                    <x-button class="mb-3">{{ __('Add table') }}</x-button>
+                </div>
+            </form>
+        </div>
+        <p class="text-body">{{ __('Type a table name to seat a guest. Pick a contribution table when this event has one.') }}</p>
 
         <div class="row g-3 align-items-start">
             <div class="col-lg-4">
@@ -43,7 +74,7 @@
                         @forelse ($unassigned as $guest)
                             <div class="border rounded p-3 mb-2">
                                 <div class="fw-semibold">{{ $guest->name }}@if ($guest->is_vip) · {{ __('VIP') }}@endif</div>
-                                <div class="text-body small">{{ __('Seats :count', ['count' => $guest->party_size]) }} · {{ $guest->rsvp_status->label() }}</div>
+                                <div class="text-body small">{{ __('Party size :count', ['count' => $guest->party_size]) }} · {{ $guest->rsvp_status->label() }}</div>
                                 <form method="POST" action="{{ route('events.seating.assign', [$event, $guest]) }}" class="mt-2">
                                     @csrf
                                     @method('PUT')
@@ -66,8 +97,29 @@
                         <div class="col-md-6">
                             <div class="card h-100">
                                 <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-                                    <h3 class="h6 mb-0">{{ $table['name'] }}</h3>
-                                    <span class="small text-body">{{ __('Seats :count', ['count' => $table['seats']]) }} · {{ trans_choice(':count guest|:count guests', $table['count'], ['count' => $table['count']]) }}</span>
+                                    <h3 class="h6 mb-0">
+                                        {{ $table['name'] }}
+                                        @if ($table['full'])
+                                            <span class="badge text-bg-secondary">{{ __('Full') }}</span>
+                                        @endif
+                                    </h3>
+                                    <span class="small text-body">
+                                        @if ($table['seatLimit'])
+                                            {{ __('Seated :used of :limit.', ['used' => number_format($table['seats']), 'limit' => number_format($table['seatLimit'])]) }}
+                                        @else
+                                            {{ __('People sitting here: :count', ['count' => number_format($table['seats'])]) }}
+                                        @endif
+                                        @if ($table['amount'])
+                                            · TZS {{ number_format($table['amount']) }}
+                                        @endif
+                                        @if ($table['publicId'])
+                                            <form method="POST" action="{{ route('events.tables.destroy', [$event, $table['publicId']]) }}" class="d-inline" data-emca-confirm="{{ __('Remove this table?') }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="btn btn-link btn-sm px-0" type="submit">{{ __('Remove') }}</button>
+                                            </form>
+                                        @endif
+                                    </span>
                                 </div>
                                 <div class="card-body emca-scroll-card" data-simplebar>
                                     <form method="POST" action="{{ route('events.seating.rename', $event) }}" class="mb-3">
@@ -83,7 +135,7 @@
                                             <li class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom py-2">
                                                 <span>
                                                     <span class="fw-semibold">{{ $guest->name }}</span>
-                                                    <span class="text-body small"> · {{ __('Seats :count', ['count' => $guest->party_size]) }}</span>
+                                                    <span class="text-body small"> · {{ __('Party size :count', ['count' => $guest->party_size]) }}</span>
                                                 </span>
                                                 <form method="POST" action="{{ route('events.seating.assign', [$event, $guest]) }}">
                                                     @csrf
@@ -108,7 +160,15 @@
 
         <datalist id="seating-table-names">
             @foreach ($tables as $table)
-                <option value="{{ $table['name'] }}"></option>
+                <option value="{{ $table['name'] }}">
+                    {{ $table['name'] }}
+                    @if ($table['amount'])
+                        · TZS {{ number_format($table['amount']) }}
+                    @endif
+                    @if ($table['seatLimit'])
+                        · {{ $table['full'] ? __('Full') : __(':count seats left', ['count' => $table['remaining']]) }}
+                    @endif
+                </option>
             @endforeach
         </datalist>
 @unless ($seatingEmbedded)

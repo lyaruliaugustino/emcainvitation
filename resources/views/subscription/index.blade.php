@@ -7,7 +7,17 @@
 @php
     $paymentErrors = $errors->getBag('subscriptionPayment');
     $isActive = $user->hasActiveSubscription();
+    $startStep = $paymentErrors->any() ? 3 : ($errors->has('wallet') ? 2 : 1);
+    $openSubscriptionModal = $plans->isNotEmpty() && (! $isActive || $paymentErrors->any() || $errors->has('period') || $errors->has('wallet'));
 @endphp
+
+@section('actions')
+    @if ($plans->isNotEmpty())
+        <button type="button" class="btn btn-primary waves-effect waves-light" data-bs-toggle="modal" data-bs-target="#hostSubscriptionModal">
+            <i class="fi fi-rr-calendar-clock me-1"></i> {{ $isActive ? __('Add more time') : __('Subscribe') }}
+        </button>
+    @endif
+@endsection
 
 @section('content')
     <div class="row">
@@ -27,7 +37,7 @@
                         <strong class="d-block">{{ __('Your account is not active yet') }}</strong>
                         {{ $user->subscription_ends_at
                             ? __('Your subscription ended on :date. Subscribe again to open your events, guests and wallet.', ['date' => $user->subscription_ends_at->timezone(config('app.timezone'))->translatedFormat('j F Y')])
-                            : __('Choose a subscription below to start using your dashboard.') }}
+                            : __('Choose a subscription to start using your dashboard.') }}
                     </div>
                 </div>
             @endif
@@ -42,85 +52,15 @@
             @if ($plans->isEmpty())
                 <div class="card"><div class="card-body"><div class="emca-empty">{{ __('Subscriptions are not open yet. Please contact EmCa support.') }}</div></div></div>
             @else
-                <form method="POST" action="{{ route('subscription.store') }}" data-subscription-form>
-                    @csrf
-                    <div class="card">
-                        <div class="card-header">
-                            <h2 class="card-title h6 mb-0">{{ __('1. Choose a period') }}</h2>
-                        </div>
-                        <div class="card-body">
-                            <div class="row g-3">
-                                @foreach ($plans as $plan)
-                                    @php($endsOn = $plan->period->endsAfter($isActive ? $user->subscription_ends_at : now()))
-                                    <div class="col-sm-6 col-lg-4">
-                                        <label class="d-block border rounded-3 p-3 h-100 emca-plan-option">
-                                            <span class="d-flex justify-content-between align-items-start gap-2">
-                                                <span class="fw-semibold">{{ $plan->period->label() }}</span>
-                                                <input class="form-check-input" type="radio" name="period" value="{{ $plan->period->value }}" data-price="{{ $plan->price }}" @checked($selectedPeriod === $plan->period->value) required>
-                                            </span>
-                                            <span class="d-block emca-plan-price mt-2">TZS {{ number_format($plan->price) }}</span>
-                                            <small class="d-block text-body">{{ __('About TZS :amount a day', ['amount' => number_format((int) round($plan->price / $plan->period->approximateDays()))]) }}</small>
-                                            <small class="d-block text-body mt-1">{{ __('Until :date', ['date' => $endsOn->timezone(config('app.timezone'))->translatedFormat('j M Y')]) }}</small>
-                                        </label>
-                                    </div>
-                                @endforeach
-                            </div>
-                            @error('period')<div class="invalid-feedback d-block mt-2">{{ $message }}</div>@enderror
-                            @if ($paymentErrors->has('period'))<div class="invalid-feedback d-block mt-2">{{ $paymentErrors->first('period') }}</div>@endif
-                        </div>
+                <div class="card">
+                    <div class="card-body">
+                        <p class="text-body mb-0">{{ __('Choose a period, then pay from your wallet or with mobile money.') }}</p>
                     </div>
-
-                    <div class="row">
-                        <div class="col-lg-5">
-                            <div class="card h-100">
-                                <div class="card-header">
-                                    <h2 class="card-title h6 mb-0">{{ __('2a. Pay from your wallet') }}</h2>
-                                </div>
-                                <div class="card-body d-flex flex-column">
-                                    <span class="text-body small">{{ __('Wallet balance') }}</span>
-                                    <strong class="fs-4 mb-2" data-wallet-balance="{{ $user->wallet_balance }}">TZS {{ number_format($user->wallet_balance) }}</strong>
-                                    <p class="text-body small" data-wallet-short hidden>{{ __('Your balance is not enough for this period. Pay with mobile money instead.') }}</p>
-                                    @error('wallet')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
-                                    <button type="submit" class="btn btn-primary waves-effect waves-light w-100 mt-auto" formaction="{{ route('subscription.store') }}" formnovalidate data-wallet-pay>
-                                        <i class="fi fi-rr-wallet me-1"></i> {{ __('Pay TZS') }} <span data-selected-price></span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-lg-7">
-                            <div class="card h-100">
-                                <div class="card-header">
-                                    <h2 class="card-title h6 mb-1">{{ __('2b. Pay with mobile money or bank') }}</h2>
-                                    <small class="text-body">{{ __('Send exactly TZS') }} <strong data-selected-price></strong>, {{ __('then enter the transaction code. We confirm it and open your account.') }}</small>
-                                </div>
-                                <div class="card-body">
-                                    <x-payment-method-options :methods="$methods" :selected="old('method', 'mpesa')" :error="$paymentErrors->first('method') ?: null" />
-                                    <div class="row g-3">
-                                        <div class="col-md-6">
-                                            <label class="form-label" for="subscription-reference">{{ __('Transaction code') }}</label>
-                                            <input type="text" class="form-control text-uppercase @if ($paymentErrors->has('reference')) is-invalid @endif" id="subscription-reference" name="reference" value="{{ old('reference') }}" maxlength="64" placeholder="{{ __('For example: QK71ABC2XY') }}" autocomplete="off">
-                                            @if ($paymentErrors->has('reference'))<div class="invalid-feedback">{{ $paymentErrors->first('reference') }}</div>@endif
-                                        </div>
-                                        <div class="col-md-6">
-                                            <label class="form-label" for="subscription-payer-phone">{{ __('Number you paid from (optional)') }}</label>
-                                            <input type="tel" class="form-control @if ($paymentErrors->has('payer_phone')) is-invalid @endif" id="subscription-payer-phone" name="payer_phone" value="{{ old('payer_phone', $user->localPhone()) }}" maxlength="32">
-                                            @if ($paymentErrors->has('payer_phone'))<div class="invalid-feedback">{{ $paymentErrors->first('payer_phone') }}</div>@endif
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="card-footer d-flex justify-content-end">
-                                    <button type="submit" class="btn btn-dark waves-effect waves-light" formaction="{{ route('subscription.payment') }}">
-                                        <i class="fi fi-rr-paper-plane me-1"></i> {{ __('Send payment for confirmation') }}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </form>
+                </div>
             @endif
         </div>
 
-        <div class="col-xl-4">
+        <div class="col-lg-5">
             <div class="card">
                 <div class="card-header"><h2 class="card-title h6 mb-0">{{ __('What you get') }}</h2></div>
                 <div class="card-body">
@@ -132,6 +72,8 @@
                     </ul>
                 </div>
             </div>
+        </div>
+        <div class="col-lg-7">
             <div class="card">
                 <div class="card-header"><h2 class="card-title h6 mb-0">{{ __('Subscription history') }}</h2></div>
                 <ul class="list-group list-group-flush">
@@ -152,3 +94,205 @@
     </div>
 @endsection
 
+@push('modals')
+    @if ($plans->isNotEmpty())
+        <div class="modal fade" id="hostSubscriptionModal" tabindex="-1" aria-labelledby="hostSubscriptionModalLabel" aria-hidden="true" @if ($openSubscriptionModal) data-emca-open="1" @endif>
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content">
+                    <form method="POST" action="{{ route('subscription.store') }}" data-subscription-form data-multistep data-multistep-ready="1" data-start-step="{{ $startStep }}">
+                        @csrf
+                        <div class="modal-header">
+                            <div>
+                                <h2 class="modal-title h5" id="hostSubscriptionModalLabel">{{ $isActive ? __('Add more time') : __('Subscribe') }}</h2>
+                                <p class="text-body small mb-0">{{ __('Choose a period, then pay from your wallet or with mobile money.') }}</p>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="d-flex flex-wrap gap-2 mb-3" aria-label="{{ __('Subscription') }}">
+                                <button type="button" class="badge bg-primary border-0" data-step-indicator="1" data-step-jump="1">{{ __('1. Choose a period') }}</button>
+                                <button type="button" class="badge bg-light text-dark border" data-step-indicator="2" data-step-jump="2">{{ __('2. How will you pay?') }}</button>
+                                <button type="button" class="badge bg-light text-dark border" data-step-indicator="3" data-step-jump="3">{{ __('3. Payment details') }}</button>
+                            </div>
+
+                            <section data-step-panel="1">
+                                <div class="row g-3">
+                                    @foreach ($plans as $plan)
+                                        @php($endsOn = $plan->period->endsAfter($isActive ? $user->subscription_ends_at : now()))
+                                        <div class="col-sm-6">
+                                            <label class="d-block border rounded-3 p-3 h-100 emca-plan-option">
+                                                <span class="d-flex justify-content-between align-items-start gap-2">
+                                                    <span class="fw-semibold">{{ $plan->period->label() }}</span>
+                                                    <input class="form-check-input" type="radio" name="period" value="{{ $plan->period->value }}" data-price="{{ $plan->price }}" @checked($selectedPeriod === $plan->period->value) required>
+                                                </span>
+                                                <span class="d-block emca-plan-price mt-2">TZS {{ number_format($plan->price) }}</span>
+                                                <small class="d-block text-body">{{ __('About TZS :amount a day', ['amount' => number_format((int) round($plan->price / $plan->period->approximateDays()))]) }}</small>
+                                                <small class="d-block text-body mt-1">{{ __('Until :date', ['date' => $endsOn->timezone(config('app.timezone'))->translatedFormat('j M Y')]) }}</small>
+                                            </label>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                @error('period')<div class="invalid-feedback d-block mt-2">{{ $message }}</div>@enderror
+                                @if ($paymentErrors->has('period'))<div class="invalid-feedback d-block mt-2">{{ $paymentErrors->first('period') }}</div>@endif
+                                <div class="d-flex justify-content-end mt-4">
+                                    <button type="button" class="btn btn-primary waves-effect waves-light" data-step-next>{{ __('Continue') }} <i class="fi fi-rr-arrow-small-right ms-1"></i></button>
+                                </div>
+                            </section>
+
+                            <section data-step-panel="2" hidden>
+                                <span class="text-body small">{{ __('Wallet balance') }}</span>
+                                <strong class="fs-4 d-block mb-2" data-wallet-balance="{{ $user->wallet_balance }}">TZS {{ number_format($user->wallet_balance) }}</strong>
+                                <p class="text-body small" data-wallet-short hidden>{{ __('Your balance is not enough for this period. Pay with mobile money instead.') }}</p>
+                                @error('wallet')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
+                                <div class="d-flex flex-column flex-sm-row gap-2 mt-3">
+                                    <button type="submit" class="btn btn-primary waves-effect waves-light" formaction="{{ route('subscription.store') }}" formnovalidate data-wallet-pay>
+                                        <i class="fi fi-rr-wallet me-1"></i> {{ __('Pay TZS') }} <span data-selected-price></span>
+                                    </button>
+                                    <button type="button" class="btn btn-dark waves-effect waves-light" data-step-next>{{ __('Pay with mobile money') }}</button>
+                                </div>
+                                <div class="mt-3">
+                                    <button type="button" class="btn btn-light waves-effect waves-light" data-step-back>{{ __('Back') }}</button>
+                                </div>
+                            </section>
+
+                            <section data-step-panel="3" hidden>
+                                <p class="text-body small">{{ __('Send exactly TZS') }} <strong data-selected-price></strong>, {{ __('then enter the transaction code. We confirm it and open your account.') }}</p>
+                                <x-payment-method-options :methods="$methods" :selected="old('method', 'mpesa')" :error="$paymentErrors->first('method') ?: null" :required="false" />
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="subscription-reference">{{ __('Transaction code') }}</label>
+                                        <input type="text" class="form-control text-uppercase @if ($paymentErrors->has('reference')) is-invalid @endif" id="subscription-reference" name="reference" value="{{ old('reference') }}" maxlength="64" placeholder="{{ __('For example: QK71ABC2XY') }}" autocomplete="off" data-step-required>
+                                        @if ($paymentErrors->has('reference'))<div class="invalid-feedback">{{ $paymentErrors->first('reference') }}</div>@endif
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="subscription-payer-phone">{{ __('Number you paid from (optional)') }}</label>
+                                        <input type="tel" class="form-control @if ($paymentErrors->has('payer_phone')) is-invalid @endif" id="subscription-payer-phone" name="payer_phone" value="{{ old('payer_phone', $user->localPhone()) }}" maxlength="32">
+                                        @if ($paymentErrors->has('payer_phone'))<div class="invalid-feedback">{{ $paymentErrors->first('payer_phone') }}</div>@endif
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between gap-2 mt-4">
+                                    <button type="button" class="btn btn-light waves-effect waves-light" data-step-back>{{ __('Back') }}</button>
+                                    <button type="submit" class="btn btn-dark waves-effect waves-light" formaction="{{ route('subscription.payment') }}" data-step-submit>
+                                        <i class="fi fi-rr-paper-plane me-1"></i> {{ __('Send payment for confirmation') }}
+                                    </button>
+                                </div>
+                            </section>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
+@endpush
+
+@push('scripts')
+    <script>
+        document.querySelectorAll('#hostSubscriptionModal form[data-subscription-form]').forEach((form) => {
+            if (form.dataset.subscriptionStepsReady === '1') {
+                return;
+            }
+
+            form.dataset.subscriptionStepsReady = '1';
+
+            const panels = [...form.querySelectorAll('[data-step-panel]')];
+            let current = Number(form.dataset.startStep || 1);
+
+            const show = (step) => {
+                current = Math.min(Math.max(step, 1), panels.length);
+                form.dataset.currentStep = String(current);
+
+                panels.forEach((panel) => {
+                    const active = Number(panel.dataset.stepPanel) === current;
+
+                    panel.hidden = ! active;
+                    panel.querySelectorAll('[data-step-required]').forEach((input) => {
+                        input.required = active;
+                    });
+                });
+
+                form.querySelectorAll('[data-step-indicator]').forEach((indicator) => {
+                    const active = Number(indicator.dataset.stepIndicator) === current;
+
+                    indicator.classList.toggle('bg-primary', active);
+                    indicator.classList.toggle('bg-light', ! active);
+                    indicator.classList.toggle('text-dark', ! active);
+                    indicator.classList.toggle('border', ! active);
+                    indicator.setAttribute('aria-current', active ? 'step' : 'false');
+                });
+            };
+
+            const syncPrice = () => {
+                const selected = form.querySelector('[name="period"]:checked');
+                const price = Number(selected?.dataset.price ?? 0);
+                const balance = Number(form.querySelector('[data-wallet-balance]')?.dataset.walletBalance ?? 0);
+                const walletButton = form.querySelector('[data-wallet-pay]');
+                const shortNote = form.querySelector('[data-wallet-short]');
+
+                form.querySelectorAll('[data-selected-price]').forEach((node) => {
+                    node.textContent = price.toLocaleString('en-US');
+                });
+
+                if (walletButton) {
+                    const canAfford = selected !== null && balance >= price;
+
+                    walletButton.disabled = ! canAfford;
+
+                    if (shortNote) {
+                        shortNote.hidden = canAfford || selected === null;
+                    }
+                }
+            };
+
+            const periodChosen = () => form.querySelector('[name="period"]:checked') instanceof HTMLInputElement;
+
+            form.addEventListener('click', (event) => {
+                const next = event.target instanceof Element ? event.target.closest('[data-step-next]') : null;
+                const back = event.target instanceof Element ? event.target.closest('[data-step-back]') : null;
+                const jump = event.target instanceof Element ? event.target.closest('[data-step-jump]') : null;
+
+                if (next) {
+                    if (current === 1 && ! periodChosen()) {
+                        form.querySelector('[name="period"]')?.focus();
+
+                        return;
+                    }
+
+                    show(current + 1);
+                    syncPrice();
+
+                    return;
+                }
+
+                if (back) {
+                    show(current - 1);
+
+                    return;
+                }
+
+                if (! jump) {
+                    return;
+                }
+
+                const target = Number(jump.dataset.stepJump || 1);
+
+                if (target > current && current === 1 && ! periodChosen()) {
+                    form.querySelector('[name="period"]')?.focus();
+
+                    return;
+                }
+
+                show(target);
+                syncPrice();
+            });
+
+            form.addEventListener('change', (event) => {
+                if (event.target instanceof HTMLInputElement && event.target.name === 'period') {
+                    syncPrice();
+                }
+            });
+
+            show(current);
+            syncPrice();
+        });
+    </script>
+@endpush

@@ -6,7 +6,7 @@ use App\Models\GuestWish;
 use App\Models\User;
 use App\Support\EventModules;
 
-test('a guest can leave a guestbook message when the module is on', function () {
+test('a guestbook message is not offered on the invitation', function () {
     $event = Event::factory()->create([
         'enabled_modules' => EventModules::normalize(['guestbook' => true]),
     ]);
@@ -14,20 +14,13 @@ test('a guest can leave a guestbook message when the module is on', function () 
 
     $this->get(route('invitations.show', $guest->token))
         ->assertOk()
-        ->assertSee('data-jp-guestbook', false)
-        ->assertSee(__('Send message'));
+        ->assertDontSee('data-jp-guestbook', false);
 
     $this->post(route('invitations.guestbook.store', $guest->token), [
         'body' => 'Congratulations and many blessings.',
-    ])->assertRedirect(route('invitations.show', $guest->token));
+    ])->assertNotFound();
 
-    expect($event->wishes()->sole()->body)->toBe('Congratulations and many blessings.')
-        ->and($event->wishes()->sole()->guest_id)->toBe($guest->id);
-
-    $this->get(route('invitations.show', $guest->token))
-        ->assertOk()
-        ->assertSee('Congratulations and many blessings.')
-        ->assertSee('Neema');
+    expect($event->wishes()->count())->toBe(0);
 });
 
 test('guestbook post is blocked when the module is off', function () {
@@ -58,14 +51,13 @@ test('host can open and delete guestbook messages and other hosts cannot', funct
 
     $this->actingAs($host)
         ->get(route('events.guestbook.index', $event))
-        ->assertRedirect(route('events.guests.index', ['event' => $event, 'modal' => 'guestbook']));
+        ->assertNotFound();
 
     $this->actingAs($host)
-        ->get(route('events.guests.index', ['event' => $event, 'modal' => 'guestbook']))
+        ->get(route('events.guests.index', $event))
         ->assertOk()
-        ->assertSee('id="guest-guestbook-modal"', false)
-        ->assertSee('Asha')
-        ->assertSee('Wishing you joy');
+        ->assertDontSee('id="guest-guestbook-modal"', false)
+        ->assertDontSee('Wishing you joy');
 
     $this->actingAs($other)
         ->get(route('events.guestbook.index', $event))
@@ -73,9 +65,9 @@ test('host can open and delete guestbook messages and other hosts cannot', funct
 
     $this->actingAs($host)
         ->delete(route('events.guestbook.destroy', [$event, $wish]))
-        ->assertRedirect(route('events.guests.index', ['event' => $event, 'modal' => 'guestbook']));
+        ->assertNotFound();
 
-    expect(GuestWish::query()->whereKey($wish->id)->exists())->toBeFalse();
+    expect(GuestWish::query()->whereKey($wish->id)->exists())->toBeTrue();
 });
 
 test('guestbook host routes return not found when the module is off', function () {

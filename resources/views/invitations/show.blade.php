@@ -111,9 +111,6 @@
                     <p class="text">{{ __('Show the card number or the code at the door. It can be used once.') }}</p>
 
                     @include('invitations.partials.event-details')
-                    @include('invitations.partials.guestbook')
-                    @include('invitations.partials.gift-registry')
-                    @include('invitations.partials.guest-gala-upload')
 
                     @if (filled($event->special_instructions))
                         <div class="emca-panel mt-20">

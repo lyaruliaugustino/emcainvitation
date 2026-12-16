@@ -26,15 +26,8 @@ return [
         'rsvp_per_minute' => (int) env('EVENTS_RSVP_RATE_PER_MINUTE', 20),
         'register_per_minute' => (int) env('EVENTS_REGISTER_RATE_PER_MINUTE', 20),
         'webhook_per_minute' => (int) env('EVENTS_WEBHOOK_RATE_PER_MINUTE', 60),
-        'gala_upload_per_minute' => (int) env('EVENTS_GALA_UPLOAD_RATE_PER_MINUTE', 10),
         'guestbook_per_minute' => (int) env('EVENTS_GUESTBOOK_RATE_PER_MINUTE', 10),
     ],
-
-    'gala_max_kilobytes' => (int) env('EVENTS_GALA_MAX_KB', 4096),
-
-    'gala_max_photos_per_guest' => (int) env('EVENTS_GALA_MAX_PER_GUEST', 5),
-
-    'gala_max_photos_per_event' => (int) env('EVENTS_GALA_MAX_PER_EVENT', 200),
 
     'guestbook_max_wishes_per_guest' => (int) env('EVENTS_GUESTBOOK_MAX_PER_GUEST', 3),
 

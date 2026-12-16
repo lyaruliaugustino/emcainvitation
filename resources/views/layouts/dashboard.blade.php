@@ -107,6 +107,11 @@
                                 @include('layouts.partials.app-header-account-extras')
                                 @if (auth()->user()->isSuperAdmin())
                                     <li>
+                                        <a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('profile.edit') }}">
+                                            <i class="fi fi-rr-user scale-1x"></i> {{ __('Profile details') }}
+                                        </a>
+                                    </li>
+                                    <li>
                                         <button class="dropdown-item d-flex align-items-center gap-2" type="button" data-bs-toggle="modal" data-bs-target="#onboardHostModal">
                                             <i class="fi fi-rr-user-add scale-1x"></i> {{ __('Onboard a host') }}
                                         </button>
@@ -164,11 +169,7 @@
 
             <main class="app-wrapper" data-emca-region="page">
                 <div class="container-fluid emca-admin-container">
-                    <div @class([
-                        'app-page-head d-flex flex-wrap gap-3 align-items-center',
-                        'justify-content-center text-center' => request()->routeIs('profile.edit'),
-                        'justify-content-between' => ! request()->routeIs('profile.edit'),
-                    ])>
+                    <div class="app-page-head d-flex flex-wrap gap-3 align-items-center justify-content-between">
                         <div class="clearfix">
                             <h1 class="app-page-title">@yield('heading', __('Dashboard'))</h1>
                             @hasSection('breadcrumb')

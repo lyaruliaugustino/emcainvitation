@@ -3,7 +3,6 @@
 use App\Models\Event;
 use App\Models\Guest;
 use App\Models\Pledge;
-use App\Models\PledgeTier;
 use App\Models\User;
 use App\PledgeStatus;
 use Illuminate\Http\UploadedFile;
@@ -28,20 +27,18 @@ test('gated join withholds the invitation card until the host marks Received', f
 
     $host = User::factory()->create(['phone' => '0711000000']);
     $event = pledgesEventFor($host);
-    $tier = PledgeTier::factory()->for($event)->create([
-        'label' => 'VIP table',
-        'amount' => 100000,
-    ]);
 
     $this->get(route('events.register.show', $event->registration_token))
         ->assertOk()
         ->assertSee(__('Contribution'))
+        ->assertSee(__('Amount (TZS)'))
+        ->assertDontSee(__('Contribution level'))
         ->assertDontSee(__('Optional pledge'));
 
     $this->post(route('events.register.store', $event->registration_token), [
         'name' => 'Asha Mushi',
         'phone' => '0712345678',
-        'pledge_tier_id' => $tier->id,
+        'pledge_amount' => 100000,
     ])->assertRedirect();
 
     $guest = Guest::query()->where('event_id', $event->id)->where('name', 'Asha Mushi')->first();
@@ -159,21 +156,20 @@ test('report paid notifies the host once', function () {
     expect($pledge->fresh()->guest_reported_paid_at)->not->toBeNull();
 });
 
-test('CSV import assigns a contribution tier and withholds the card', function () {
+test('CSV import on a pledge event withholds the card without a contribution level', function () {
     $host = User::factory()->create();
     $event = pledgesEventFor($host);
-    PledgeTier::factory()->for($event)->create(['label' => 'VIP table', 'amount' => 100000]);
-    PledgeTier::factory()->for($event)->create(['label' => 'Standard', 'amount' => 50000]);
 
     $template = $this->actingAs($host)->get(route('events.guests.template', $event));
     $template->assertOk();
-    expect($template->streamedContent())->toContain('pledge_tier');
+    expect($template->streamedContent())->not->toContain('pledge_tier')
+        ->and($template->streamedContent())->not->toContain('is_vip');
 
     $this->actingAs($host)
         ->post(route('events.guests.import', $event), [
             'file' => UploadedFile::fake()->createWithContent(
                 'guests.csv',
-                "name,phone,pledge_tier\nAsha Mushi,0712345678,VIP table\nBaraka Juma,0722000000,50000\n",
+                "name,phone\nAsha Mushi,0712345678\nBaraka Juma,0722000000\n",
             ),
         ])
         ->assertRedirect(route('events.guests.index', $event));
@@ -183,25 +179,17 @@ test('CSV import assigns a contribution tier and withholds the card', function (
 
     expect($asha)->not->toBeNull()
         ->and($asha->cardIsIssued())->toBeFalse()
-        ->and($event->pledges()->where('guest_id', $asha->id)->value('amount'))->toBe(100000)
-        ->and($baraka->cardIsIssued())->toBeFalse()
-        ->and($event->pledges()->where('guest_id', $baraka->id)->value('amount'))->toBe(50000);
+        ->and($asha->pledges()->count())->toBe(0)
+        ->and($baraka->cardIsIssued())->toBeFalse();
 });
 
-test('CSV import rejects unknown contribution levels when tiers exist', function () {
+test('the pledges page does not ask for contribution levels', function () {
     $host = User::factory()->create();
     $event = pledgesEventFor($host);
-    PledgeTier::factory()->for($event)->create(['label' => 'VIP table', 'amount' => 100000]);
 
     $this->actingAs($host)
-        ->post(route('events.guests.import', $event), [
-            'file' => UploadedFile::fake()->createWithContent(
-                'guests.csv',
-                "name,phone,pledge_tier\nAsha Mushi,0712345678,Unknown\n",
-            ),
-        ])
-        ->assertRedirect(route('events.guests.index', $event))
-        ->assertSessionHas('import_errors');
-
-    expect($event->guests()->count())->toBe(0);
+        ->get(route('events.pledges.index', $event))
+        ->assertOk()
+        ->assertDontSee(__('Contribution levels'))
+        ->assertDontSee(__('Add level'));
 });

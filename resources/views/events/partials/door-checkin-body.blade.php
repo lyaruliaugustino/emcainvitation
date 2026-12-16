@@ -49,9 +49,6 @@
                         @if (is_array($arrived))
                             <div class="small mt-1">
                                 {{ __('Party size :count', ['count' => $arrived['party_size']]) }}
-                                @if (filled($arrived['table_name'] ?? null))
-                                    · {{ __('Table') }} {{ $arrived['table_name'] }}
-                                @endif
                             </div>
                         @endif
                     </div>
@@ -133,9 +130,6 @@
                                             <span class="font-monospace">{{ $checkIn->serial }}</span>
                                             @if (isset($checkIn->party_size) && (int) $checkIn->party_size > 1)
                                                 <span>· {{ __('Party size :count', ['count' => $checkIn->party_size]) }}</span>
-                                            @endif
-                                            @if (filled($checkIn->table_name ?? null))
-                                                <span>· {{ __('Table') }} {{ $checkIn->table_name }}</span>
                                             @endif
                                         </div>
                                     </div>

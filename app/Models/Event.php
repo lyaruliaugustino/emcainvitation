@@ -439,14 +439,6 @@ class Event extends Model
     }
 
     /**
-     * @return HasMany<GuestGalaPhoto, $this>
-     */
-    public function galaPhotos(): HasMany
-    {
-        return $this->hasMany(GuestGalaPhoto::class);
-    }
-
-    /**
      * @return HasMany<GuestWish, $this>
      */
     public function wishes(): HasMany
@@ -713,6 +705,14 @@ class Event extends Model
     public function guestGroups(): HasMany
     {
         return $this->hasMany(GuestGroup::class)->orderBy('name');
+    }
+
+    /**
+     * @return HasMany<EventTable, $this>
+     */
+    public function tables(): HasMany
+    {
+        return $this->hasMany(EventTable::class)->orderBy('sort_order')->orderBy('name');
     }
 
     /**

@@ -111,14 +111,6 @@ class Guest extends Model
     }
 
     /**
-     * @return HasMany<GuestGalaPhoto, $this>
-     */
-    public function galaPhotos(): HasMany
-    {
-        return $this->hasMany(GuestGalaPhoto::class);
-    }
-
-    /**
      * @return HasMany<GuestWish, $this>
      */
     public function wishes(): HasMany
@@ -181,6 +173,10 @@ class Guest extends Model
             'serial' => $this->serial,
             'url' => route('invitations.show', $this->token),
         ]);
+
+        if ($event->moduleEnabled('seating') && filled($this->table_name)) {
+            $message .= ' '.__('Your table is :table.', ['table' => $this->table_name]);
+        }
 
         $maps = $event->mapsLink();
 
