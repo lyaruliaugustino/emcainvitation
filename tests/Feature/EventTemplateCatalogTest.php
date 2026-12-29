@@ -23,7 +23,55 @@ test('create wizard step 2 explains event-only design handoff', function () {
         ->assertOk()
         ->assertSee(__('Pick a catalog card or one of your cards. The master template stays unchanged — edits you make later apply only to this event.'), false)
         ->assertSee('data-template-change-confirm', false)
-        ->assertSee(__('Template and design'));
+        ->assertSee(__('Template and design'))
+        ->assertSee('data-template-source="'.route('events.templates').'"', false);
+});
+
+test('the new event window does not embed the catalog until the host asks for it', function () {
+    InvitationTemplate::factory()->create(['name' => 'Catalog Hidden Until Open']);
+    $host = User::factory()->create();
+
+    $this->actingAs($host)
+        ->get(route('events.create-modal'))
+        ->assertOk()
+        ->assertDontSee('Catalog Hidden Until Open')
+        ->assertSee('data-template-source="'.route('events.templates').'"', false);
+
+    $this->actingAs($host)
+        ->getJson(route('events.templates', ['q' => 'Catalog Hidden Until Open']))
+        ->assertOk()
+        ->assertJsonPath('data.0.name', 'Catalog Hidden Until Open')
+        ->assertJsonPath('next_page', null);
+});
+
+test('a guest cannot list invitation templates for a new event', function () {
+    $this->getJson(route('events.templates'))
+        ->assertUnauthorized();
+});
+
+test('a host cannot see another host canva card in the new event template list', function () {
+    $owner = User::factory()->create();
+    $other = User::factory()->create();
+    InvitationTemplate::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Private Garden Card',
+        'category' => 'wedding',
+    ]);
+
+    $this->actingAs($other)
+        ->getJson(route('events.templates', ['q' => 'Private Garden Card']))
+        ->assertOk()
+        ->assertJsonPath('data', []);
+});
+
+test('the new event template list rejects a search that is too long', function () {
+    $host = User::factory()->create();
+
+    $this->actingAs($host)
+        ->getJson(route('events.templates', ['q' => str_repeat('a', 101)]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['q'])
+        ->assertJsonPath('errors.q.0', __('validation.max.string', ['attribute' => 'q', 'max' => 100]));
 });
 
 test('design editor warns that catalog masters stay untouched', function () {

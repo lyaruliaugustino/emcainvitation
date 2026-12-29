@@ -92,7 +92,7 @@
 
 .modal-backdrop.show,
 .offcanvas-backdrop.show,
-.swal2-container.swal2-backdrop-show,
+.swal2-container.swal2-backdrop-show:not(.emca-swal-container--toast),
 dialog::backdrop {
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);

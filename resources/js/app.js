@@ -39,6 +39,10 @@ const setupEventCreationForms = () => {
             || form.querySelector('[name="invitation_template_id"]')?.value
             || '';
         const previewTemplates = form.dataset.previewTemplates ? JSON.parse(form.dataset.previewTemplates) : {};
+        const templateSource = templatePicker?.dataset.templateSource || '';
+        let templateNextPage = null;
+        let templateFetchId = 0;
+        let templateFetchTimer = null;
         const previewDefault = form.dataset.previewDefault ? JSON.parse(form.dataset.previewDefault) : {};
         const slotDefaults = form.dataset.previewSlotDefaults ? JSON.parse(form.dataset.previewSlotDefaults) : {};
         let nextColorIndex = colorList?.querySelectorAll('[data-dress-code-color-row]').length || 0;
@@ -494,12 +498,135 @@ const setupEventCreationForms = () => {
             updatePreview();
         });
 
+        const paintRemoteTemplates = (items, append) => {
+            if (!templateMenu) {
+                return;
+            }
+
+            if (!append) {
+                templateMenu.querySelectorAll('[data-template-choice]').forEach((choice) => {
+                    if (choice.dataset.templateId !== selectedTemplateId()) {
+                        choice.remove();
+                    }
+                });
+            }
+
+            items.forEach((item) => {
+                previewTemplates[String(item.id)] = item.preview || {};
+
+                if (templateMenu.querySelector(`[data-template-choice][data-template-id="${item.id}"]`)) {
+                    return;
+                }
+
+                const choice = document.createElement('label');
+                choice.className = 'emca-template-choice';
+                choice.dataset.templateChoice = '';
+                choice.dataset.templateId = String(item.id);
+                choice.dataset.templateName = item.search || String(item.name || '').toLowerCase();
+                choice.dataset.templatePreview = JSON.stringify(item.preview || {});
+
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = 'invitation_template_id';
+                input.value = String(item.id);
+                input.disabled = Boolean(item.disabled);
+                input.checked = !item.disabled && selectedTemplateId() === String(item.id);
+                input.setAttribute('data-draft-field', '');
+
+                const label = document.createElement('span');
+                label.append(item.name || '');
+
+                if (item.host_card) {
+                    const mark = document.createElement('span');
+                    mark.className = 'text-success';
+                    mark.textContent = ` · ${templatePicker.dataset.templateMyCard || ''}`;
+                    label.append(mark);
+                } else if (item.host_only) {
+                    const mark = document.createElement('span');
+                    mark.className = 'text-body';
+                    mark.textContent = ` · ${templatePicker.dataset.templateForHosts || ''}`;
+                    label.append(mark);
+                }
+
+                choice.append(input, label);
+                templateMenu.append(choice);
+            });
+        };
+        const loadRemoteTemplates = async (page = 1) => {
+            if (!templateSource || !templateMenu) {
+                return;
+            }
+
+            const requestId = ++templateFetchId;
+            const url = new URL(templateSource, window.location.href);
+            url.searchParams.set('page', String(page));
+
+            if (templateQuery !== '') {
+                url.searchParams.set('q', templateQuery);
+            }
+
+            templateMenu.querySelector('[data-template-status]')?.remove();
+            const status = document.createElement('p');
+            status.className = 'small text-body-secondary mb-0 px-2 py-2';
+            status.dataset.templateStatus = '';
+            status.textContent = templatePicker.dataset.templateLoading || '';
+            templateMenu.append(status);
+            window.emcaAjax?.progress?.start();
+
+            try {
+                const response = await window.fetch(url.href, {
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json' },
+                });
+
+                if (!response.ok) {
+                    throw new Error('templates');
+                }
+
+                const payload = await response.json();
+
+                if (requestId !== templateFetchId) {
+                    return;
+                }
+
+                paintRemoteTemplates(payload.data || [], page > 1);
+                templateNextPage = payload.next_page || null;
+            } catch (error) {
+                if (requestId === templateFetchId) {
+                    status.textContent = templatePicker.dataset.templateError || '';
+                    window.emcaAjax?.toast?.(templatePicker.dataset.templateError || '');
+
+                    return;
+                }
+            } finally {
+                window.emcaAjax?.progress?.done();
+            }
+
+            if (requestId !== templateFetchId) {
+                return;
+            }
+
+            templateMenu.querySelector('[data-template-status]')?.remove();
+            templateMenu.querySelector('[data-template-more]')?.remove();
+
+            if (templateNextPage) {
+                const more = document.createElement('button');
+                more.type = 'button';
+                more.className = 'btn btn-sm btn-light w-100 mt-2';
+                more.dataset.templateMore = '';
+                more.textContent = templatePicker.dataset.templateMore || '';
+                more.addEventListener('click', () => loadRemoteTemplates(templateNextPage));
+                templateMenu.append(more);
+            }
+
+            renderTemplateMenu();
+        };
         const renderTemplateMenu = () => {
             let visibleCount = 0;
 
             form.querySelectorAll('[data-template-choice]').forEach((choice) => {
                 const haystack = choice.dataset.templateName ?? '';
-                const matches = templateQuery === '' || haystack.includes(templateQuery);
+                const matches = templateSource !== '' || templateQuery === '' || haystack.includes(templateQuery);
 
                 choice.hidden = !matches;
 
@@ -529,6 +656,13 @@ const setupEventCreationForms = () => {
             templateQuery = query;
             templateMenuOpen = true;
             renderTemplateMenu();
+
+            if (!templateSource) {
+                return;
+            }
+
+            window.clearTimeout(templateFetchTimer);
+            templateFetchTimer = window.setTimeout(() => loadRemoteTemplates(1), query === '' ? 0 : 250);
         };
         const closeTemplateMenu = () => {
             templateQuery = '';
@@ -1516,6 +1650,7 @@ const initPage = () => {
 
             const url = new URL(window.location.href);
             url.searchParams.set('new', '1');
+            window.emcaAjax?.progress.start();
             window.location.assign(url.toString());
         });
 
@@ -1529,6 +1664,8 @@ const initPage = () => {
                 return itemCache.get(url);
             }
 
+            window.emcaAjax?.progress.start();
+
             const promise = fetch(url, { headers: { Accept: 'application/json' } }).then(async (response) => {
                 if (! response.ok) {
                     throw new Error(`Location lookup failed with status ${response.status}.`);
@@ -1539,6 +1676,8 @@ const initPage = () => {
                 return Array.isArray(payload.items)
                     ? payload.items.map((item) => (typeof item === 'string' ? item : item.name)).filter(Boolean)
                     : [];
+            }).finally(() => {
+                window.emcaAjax?.progress.done();
             });
 
             itemCache.set(url, promise);
@@ -2212,6 +2351,7 @@ document.addEventListener('click', (event) => {
     );
 
     if (! popup) {
+        window.emcaAjax?.progress.start();
         window.location.assign(href);
     }
 });
@@ -2221,6 +2361,7 @@ document.addEventListener('click', (event) => {
         return;
     }
 
+    window.emcaAjax?.progress.start();
     window.location.reload();
 });
 

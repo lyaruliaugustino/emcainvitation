@@ -44,7 +44,16 @@
                     <x-button type="submit">{{ __('Save password') }}</x-button>
                 </div>
             </form>
-            <form id="choose-password-sign-out" method="POST" action="{{ route('logout') }}" data-emca-native hidden>
+            <form
+                id="choose-password-sign-out"
+                method="POST"
+                action="{{ route('logout') }}"
+                data-emca-confirm-title="{{ __('Confirm sign out') }}"
+                data-emca-confirm-ok="{{ __('Sign out') }}"
+                data-emca-confirm-cancel="{{ __('Stay signed in') }}"
+                data-emca-confirm="{{ __('Are you sure you want to sign out of your account?') }}"
+                hidden
+            >
                 @csrf
             </form>
         </div>

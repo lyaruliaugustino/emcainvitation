@@ -261,16 +261,17 @@ test('a host sees the admin panel shell', function () {
         ->assertSee(route('events.budget.index', $event), false)
         ->assertSee(route('events.tasks.index', $event), false)
         ->assertSee(route('events.vendors.index', $event), false)
-        ->assertSee(route('events.analytics', $event), false)
+        ->assertDontSee(route('events.analytics', $event), false)
         ->assertSee(route('events.committees.index', $event), false)
         ->assertSee(route('events.billing', $event), false)
         ->assertDontSee('href="#pledges"', false)
         ->assertDontSee('href="#vendors"', false)
+        ->assertSee('data-emca-region="event-rail"', false)
         ->assertSeeInOrder([
+            'data-emca-event-link="overview"',
             'data-emca-event-link="design"',
             'data-emca-event-link="check-in"',
             'data-emca-event-link="guests"',
-            'data-emca-event-link="analytics"',
             'data-emca-event-link="committees"',
             'data-emca-event-link="billing"',
             'data-emca-event-link="messages"',

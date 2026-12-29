@@ -43,15 +43,20 @@
             justify-content: center;
             overflow: visible;
             background: transparent;
+            container-type: size;
         }
 
         :is(#createEventModal, #emcaDesignForm) .emca-create-preview-fit {
             position: relative;
-            height: 100%;
+            width: min(100cqw, calc(100cqh * 360 / 560));
+            height: min(100cqh, calc(100cqw * 560 / 360));
+            max-width: 100%;
+            max-height: 100%;
             overflow: visible;
         }
 
         :is(#createEventModal, #emcaDesignForm) .emca-create-preview-scaler {
+            width: 100%;
             height: 100%;
         }
 

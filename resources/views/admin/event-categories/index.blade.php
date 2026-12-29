@@ -74,18 +74,22 @@
                                 @endif
                             </td>
                             <td class="text-end">
-                                <div class="d-inline-flex gap-2">
-                                    <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#categoryModal"
-                                        data-emca-action="{{ route('admin.event-categories.update', $category) }}"
-                                        data-emca-fill="{{ json_encode(['_method' => 'PUT', 'modal_title' => __('Edit :name', ['name' => $category->name]), 'name' => $category->name, 'name_sw' => $category->name_sw, 'menu_group' => $category->menu_group->value, 'icon' => $category->iconClass(), 'photo' => $category->photo, 'photo_upload' => '', 'remove_photo' => false, 'sort_order' => $category->sort_order, 'is_active' => $category->is_active]) }}">
-                                        <i class="fi fi-rr-edit me-1"></i> {{ __('Edit') }}
-                                    </button>
-                                    <form method="POST" action="{{ route('admin.event-categories.destroy', $category) }}" data-emca-confirm="{{ $category->events_count > 0 || $category->templates_count > 0 ? __(':name is already in use. It will be switched off for hosts instead of deleted. Continue?', ['name' => $category->name]) : __('Delete :name?', ['name' => $category->name]) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-light text-danger" aria-label="{{ __('Delete') }}"><i class="fi fi-rr-trash"></i></button>
-                                    </form>
-                                </div>
+                                <x-overflow-menu class="d-inline-flex">
+                                    <li>
+                                        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#categoryModal"
+                                            data-emca-action="{{ route('admin.event-categories.update', $category) }}"
+                                            data-emca-fill="{{ json_encode(['_method' => 'PUT', 'modal_title' => __('Edit :name', ['name' => $category->name]), 'name' => $category->name, 'name_sw' => $category->name_sw, 'menu_group' => $category->menu_group->value, 'icon' => $category->iconClass(), 'photo' => $category->photo, 'photo_upload' => '', 'remove_photo' => false, 'sort_order' => $category->sort_order, 'is_active' => $category->is_active]) }}">
+                                            {{ __('Edit') }}
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <form method="POST" action="{{ route('admin.event-categories.destroy', $category) }}" data-emca-confirm="{{ $category->events_count > 0 || $category->templates_count > 0 ? __(':name is already in use. It will be switched off for hosts instead of deleted. Continue?', ['name' => $category->name]) : __('Delete :name?', ['name' => $category->name]) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="dropdown-item text-danger">{{ __('Delete') }}</button>
+                                        </form>
+                                    </li>
+                                </x-overflow-menu>
                             </td>
                         </tr>
                     @empty

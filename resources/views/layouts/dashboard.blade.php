@@ -10,7 +10,7 @@
         <link rel="stylesheet" href="{{ asset('admin/assets/css/emca-ajax.css') }}?v={{ filemtime(public_path('admin/assets/css/emca-ajax.css')) }}">
         @stack('styles')
     </head>
-    <body @class(['profile-edit-page' => request()->routeIs('profile.edit')]) data-emca-layout="dashboard{{ View::hasSection('sidebar-panel') ? '-panel' : '' }}" data-emca-swap="all">
+    <body @class(['profile-edit-page' => request()->routeIs('profile.edit')]) data-emca-layout="dashboard{{ View::hasSection('sidebar-panel') ? '-panel' : '' }}" data-emca-swap="all" @if (auth()->check() && ! auth()->user()->isSuperAdmin()) data-emca-create-modal-url="{{ route('events.create-modal') }}" data-emca-create-event-url="{{ route('events.index', ['new' => 1]) }}" @endif>
         @include('layouts.partials.back-to-top')
         <div class="page-layout">
             <header class="app-header">
@@ -167,6 +167,8 @@
 
             <div class="emca-menubar-backdrop d-xl-none" data-emca-menubar-close></div>
 
+            @include('events.partials.workspace-rail')
+
             <main class="app-wrapper" data-emca-region="page">
                 <div class="container-fluid emca-admin-container">
                     <div class="app-page-head d-flex flex-wrap gap-3 align-items-center justify-content-between">
@@ -204,7 +206,11 @@
                 @include('auth.partials.choose-password-modal')
             @endif
             @if (auth()->check() && ! auth()->user()->isSuperAdmin())
-                @include('events.partials.create-modal')
+                @if (request()->boolean('new') || $errors->getBag('createEvent')->any())
+                    @include('events.partials.create-modal')
+                @else
+                    <div data-emca-create-modal="pending" hidden></div>
+                @endif
             @else
                 @include('admin.users.create-modal')
             @endif

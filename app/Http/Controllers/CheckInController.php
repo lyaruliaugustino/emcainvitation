@@ -30,7 +30,7 @@ class CheckInController extends Controller
 
         $doorCommittee = $event->committees()
             ->where('is_door', true)
-            ->with(['guests' => fn ($query) => $query->orderBy('name')->select(['guests.id', 'guests.name', 'guests.phone', 'guests.door_token'])])
+            ->with(['guests' => fn ($query) => $query->orderBy('name')->select(['guests.id', 'guests.event_id', 'guests.name', 'guests.phone', 'guests.door_token'])->with('event:id,title')])
             ->first();
 
         $openDoorModal = $request->string('modal')->toString() === 'crew' ? 'crew' : null;

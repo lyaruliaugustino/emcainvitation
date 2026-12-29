@@ -71,7 +71,7 @@
             </div>
         @endif
 
-        <div class="row g-3 mb-3" role="group" aria-label="{{ __('Door totals') }}">
+        <div class="row g-3 mb-3 emca-door-totals" role="group" aria-label="{{ __('Door totals') }}">
             <div class="col-4">
                 <div class="card bg-primary bg-opacity-05 shadow-none border-0 h-100">
                     <div class="card-body py-3">

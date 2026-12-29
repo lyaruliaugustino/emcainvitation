@@ -18,7 +18,8 @@ class TemplateController extends Controller
             ->when($category, fn ($query) => $query->where('category', $category->slug))
             ->matchingSearch($request->string('q')->toString())
             ->orderedForGallery()
-            ->get();
+            ->paginate(24)
+            ->withQueryString();
 
         return view('templates.index', [
             'templates' => $templates,

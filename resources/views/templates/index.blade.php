@@ -49,6 +49,9 @@
             @if ($templates->count() > 6)
                 @include('partials.view-more', ['id' => 'template-page-more', 'open' => false, 'class' => 'emca-fold-bar d-flex justify-content-center my-4'])
             @endif
+            @if ($templates->hasPages())
+                <div class="mt-40">{{ $templates->links('pagination::bootstrap-5') }}</div>
+            @endif
             </div>
         </div>
     </section>

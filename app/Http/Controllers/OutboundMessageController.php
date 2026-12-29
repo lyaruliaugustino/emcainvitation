@@ -31,7 +31,6 @@ class OutboundMessageController extends Controller
 
         return view('events.messages', [
             'event' => $event,
-            'guestGroups' => $event->guestGroups()->with('guests:id,name')->get(),
             'billing' => [
                 'balance' => $request->user()->wallet_balance,
                 'allowance' => collect(MessagePurpose::cases())

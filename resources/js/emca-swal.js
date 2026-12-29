@@ -27,6 +27,9 @@ const toastBase = themed.mixin({
     toast: true,
     position: 'bottom-start',
     showConfirmButton: false,
+    showCloseButton: true,
+    closeButtonHtml: '&times;',
+    closeButtonAriaLabel: label('close', 'Close'),
     timer: 5200,
     timerProgressBar: true,
     showClass: {
@@ -160,33 +163,49 @@ const showFlashMessages = () => {
 
 /**
  * <form data-emca-confirm="Question?" data-emca-confirm-title="..." data-emca-confirm-ok="..."> asks first.
+ * The classic runtime binds the same check when the Vite bundle is late or missing.
  */
-document.addEventListener('submit', (event) => {
-    const form = event.target;
+if (! window.emcaConfirmSubmitBound) {
+    window.emcaConfirmSubmitBound = true;
 
-    if (! (form instanceof HTMLFormElement) || ! form.dataset.emcaConfirm || form.dataset.emcaConfirmed === '1') {
-        return;
-    }
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
 
-    event.preventDefault();
-
-    const submitter = event.submitter instanceof HTMLElement && form.contains(event.submitter) ? event.submitter : undefined;
-
-    window.emcaConfirm({
-        title: form.dataset.emcaConfirmTitle || undefined,
-        text: form.dataset.emcaConfirm,
-        confirmButtonText: form.dataset.emcaConfirmOk || undefined,
-        cancelButtonText: form.dataset.emcaConfirmCancel || undefined,
-    }).then((confirmed) => {
-        if (! confirmed) {
+        if (! (form instanceof HTMLFormElement) || form.dataset.emcaConfirmed === '1') {
             return;
         }
 
-        form.dataset.emcaConfirmed = '1';
-        form.requestSubmit(submitter);
-        delete form.dataset.emcaConfirmed;
+        const source = form.dataset.emcaConfirm
+            ? form
+            : (event.submitter instanceof HTMLElement && event.submitter.dataset.emcaConfirm ? event.submitter : null);
+
+        if (! source) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const submitter = event.submitter instanceof HTMLElement
+            && (form.contains(event.submitter) || event.submitter.getAttribute('form') === form.id)
+            ? event.submitter
+            : undefined;
+
+        window.emcaConfirm({
+            title: source.dataset.emcaConfirmTitle || undefined,
+            text: source.dataset.emcaConfirm,
+            confirmButtonText: source.dataset.emcaConfirmOk || undefined,
+            cancelButtonText: source.dataset.emcaConfirmCancel || undefined,
+        }).then((confirmed) => {
+            if (! confirmed) {
+                return;
+            }
+
+            form.dataset.emcaConfirmed = '1';
+            form.requestSubmit(submitter);
+            delete form.dataset.emcaConfirmed;
+        });
     });
-});
+}
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', showFlashMessages);

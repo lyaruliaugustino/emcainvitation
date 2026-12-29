@@ -219,7 +219,7 @@
                             <div class="col-6">
                                 <div @class([
                                     'text-center p-3 rounded-3 position-relative h-100',
-                                    'bg-light' => $loop->index % 4 === 0,
+                                    'bg-light border' => $loop->index % 4 === 0,
                                     'bg-primary-subtle' => $loop->index % 4 === 1,
                                     'bg-secondary-subtle' => $loop->index % 4 === 2,
                                     'bg-danger-subtle' => $loop->index % 4 === 3,

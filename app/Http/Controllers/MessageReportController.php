@@ -31,14 +31,7 @@ class MessageReportController extends Controller
                 ->latest()
                 ->paginate(25)
                 ->withQueryString(),
-            'totals' => [
-                'messages' => (clone $filtered)->count(),
-                'covered' => (clone $filtered)->where('covered_by_package', true)->count(),
-                'charged' => (int) (clone $filtered)->sum('cost'),
-                'queued' => (clone $filtered)->where('status', MessageStatus::Queued)->count(),
-                'delivered' => (clone $filtered)->where('status', MessageStatus::Delivered)->count(),
-                'failed' => (clone $filtered)->where('status', MessageStatus::Failed)->count(),
-            ],
+            'totals' => OutboundMessage::reportTotals(clone $filtered),
             'purpose' => $purpose,
             'channel' => $channel,
             'status' => $status,

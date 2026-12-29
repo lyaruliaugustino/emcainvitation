@@ -89,7 +89,7 @@
             }
         </style>
     </head>
-    <body>
+    <body data-emca-layout="door" data-emca-swap="all">
         @include('layouts.partials.back-to-top')
         @php
             $wallPhotos = collect([
@@ -115,7 +115,7 @@
             @endforeach
         </div>
         <div class="jumuika-auth-shade" aria-hidden="true"></div>
-        <main class="container py-4 py-lg-5 door-shell">
+        <main class="container py-4 py-lg-5 door-shell" data-emca-region="page">
             <div class="row justify-content-center">
                 <div class="col-12 col-lg-10 col-xl-9">
                     @yield('content')
@@ -123,6 +123,9 @@
             </div>
         </main>
         <script src="{{ asset('admin/assets/js/emca-back-to-top.js') }}?v={{ filemtime(public_path('admin/assets/js/emca-back-to-top.js')) }}"></script>
-        <script src="{{ asset('admin/assets/js/emca-ajax.js') }}?v={{ filemtime(public_path('admin/assets/js/emca-ajax.js')) }}"></script>
+        @include('layouts.partials.ajax-script')
+        <div data-emca-region="scripts">
+            @stack('scripts')
+        </div>
     </body>
 </html>

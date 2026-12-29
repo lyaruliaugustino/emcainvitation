@@ -54,12 +54,16 @@
         <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h2 class="card-title mb-0">{{ __('Saved contacts') }}</h2>
             <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#contact-import-modal">
-                    <i class="fi fi-rr-file-import me-1" aria-hidden="true"></i>{{ __('Import a CSV') }}
-                </button>
                 <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#contact-add-modal">
                     <i class="fi fi-rr-user-add me-1" aria-hidden="true"></i>{{ __('Add a contact') }}
                 </button>
+                <x-overflow-menu>
+                    <li>
+                        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#contact-import-modal">
+                            <i class="fi fi-rr-file-import me-2" aria-hidden="true"></i>{{ __('Import a CSV') }}
+                        </button>
+                    </li>
+                </x-overflow-menu>
             </div>
         </div>
         <div class="card-body emca-fit-content">

@@ -18,6 +18,7 @@ use App\Support\EventCategoryRegistry;
 use App\Support\WordListContentModerator;
 use App\TopUpStatus;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -49,6 +50,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Model::preventLazyLoading(! $this->app->isProduction());
+
         if ($this->app->environment('local') && ! $this->app->runningInConsole()) {
             $root = request()->getSchemeAndHttpHost();
 
@@ -80,20 +83,29 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('events.partials.create-modal', function ($view): void {
             $user = request()->user();
+            $selectedTemplate = (int) (request()->old('invitation_template_id')
+                ?: app(ChosenInvitationTemplate::class)->id(request())
+                ?: 0);
+            $templates = collect();
 
-            $view->with([
-                'templates' => InvitationTemplate::query()
+            if ($selectedTemplate > 0) {
+                $template = InvitationTemplate::query()
                     ->when(
                         $user && ! $user->isSuperAdmin(),
                         fn ($query) => $query->visibleToHost($user),
                         fn ($query) => $query->catalog(),
                     )
-                    ->orderedForGallery()
-                    ->get()
-                    ->sortBy(fn (InvitationTemplate $template): int => $template->isHostCard() ? 0 : 1)
-                    ->values(),
+                    ->find($selectedTemplate);
+
+                if ($template instanceof InvitationTemplate) {
+                    $templates = collect([$template]);
+                }
+            }
+
+            $view->with([
+                'templates' => $templates,
                 'types' => EventCategory::options(),
-                'selectedTemplate' => app(ChosenInvitationTemplate::class)->id(request()),
+                'selectedTemplate' => $templates->first()?->id,
                 'packages' => Package::query()->active()->orderBy('price')->get(),
             ]);
         });

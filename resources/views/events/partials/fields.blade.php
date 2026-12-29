@@ -22,6 +22,7 @@
     $enabledModules = \App\Support\EventModules::normalize(is_array($enabledModulesInput) ? $enabledModulesInput : null);
     $types = $types ?? collect();
     $hideTemplatePicker = $hideTemplatePicker ?? false;
+    $templateSource = $templateSource ?? null;
     $timezoneValue = $previous('timezone', $current?->timezone ?? config('events.default_timezone', 'Africa/Dar_es_Salaam'));
     $timezoneOptions = [
         'Africa/Dar_es_Salaam' => __('East Africa Time (Dar es Salaam)'),
@@ -48,6 +49,7 @@
         'templates',
         'types',
         'hideTemplatePicker',
+        'templateSource',
         'wizard',
         'timezoneValue',
         'timezoneOptions',

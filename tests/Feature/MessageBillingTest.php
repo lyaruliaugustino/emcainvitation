@@ -104,7 +104,7 @@ test('a packaged event page opens when trial messages exist', function () {
     $this->actingAs($host)
         ->get(route('events.messages.index', $event))
         ->assertOk()
-        ->assertSee(__('labels.purposes.invitation'))
+        ->assertSee(__('Prepare invitations'))
         ->assertDontSee(__('labels.purposes.trial').'</span>');
 
     expect($event->fresh()->packageAllowanceLeft(MessagePurpose::Trial))->toBe(0);

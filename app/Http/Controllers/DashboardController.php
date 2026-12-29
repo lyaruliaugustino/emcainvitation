@@ -11,6 +11,7 @@ use App\Models\OutboundMessage;
 use App\Models\Pledge;
 use App\PledgeStatus;
 use App\RsvpStatus;
+use App\Support\MonthBuckets;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -60,43 +61,58 @@ class DashboardController extends Controller
         $messagesTotal = (int) $outbound->sum('total');
         $messagesCharged = (int) $outbound->sum('charged');
 
-        $guestsByMonth = Guest::query()
+        $guestMonth = MonthBuckets::expression('created_at');
+        $guestRows = Guest::query()
             ->whereIn('event_id', $eventIds)
             ->where('created_at', '>=', $monthStart)
-            ->get(['created_at', 'rsvp_status'])
-            ->groupBy(fn (Guest $guest): string => $guest->created_at->format('Y-m'));
+            ->selectRaw("{$guestMonth} as ym, rsvp_status, count(*) as total")
+            ->groupByRaw("{$guestMonth}, rsvp_status")
+            ->get();
+        $guestsByMonth = $guestRows->groupBy('ym');
 
-        $checkInsByMonth = Guest::query()
-            ->whereIn('event_id', $eventIds)
-            ->where('checked_in_at', '>=', $monthStart)
-            ->get(['checked_in_at'])
-            ->countBy(fn (Guest $guest): string => $guest->checked_in_at->format('Y-m'));
+        $checkInsByMonth = MonthBuckets::counts(
+            Guest::query()
+                ->whereIn('event_id', $eventIds)
+                ->where('checked_in_at', '>=', $monthStart),
+            'checked_in_at',
+        );
 
+        $pledgeMonth = MonthBuckets::expression('created_at');
         $pledgesByMonth = Pledge::query()
             ->whereIn('event_id', $eventIds)
             ->where('status', PledgeStatus::Received)
             ->where('created_at', '>=', $monthStart)
-            ->get(['created_at', 'amount'])
-            ->groupBy(fn (Pledge $pledge): string => $pledge->created_at->format('Y-m'))
-            ->map(fn (Collection $pledges): int => (int) $pledges->sum('amount'));
+            ->selectRaw("{$pledgeMonth} as ym, coalesce(sum(amount), 0) as total")
+            ->groupByRaw($pledgeMonth)
+            ->pluck('total', 'ym');
 
-        $eventsByMonth = $user->events()
-            ->where('created_at', '>=', $monthStart)
-            ->get(['created_at'])
-            ->countBy(fn (Event $event): string => $event->created_at->format('Y-m'));
+        $eventsByMonth = MonthBuckets::counts(
+            $user->events()->where('created_at', '>=', $monthStart),
+        );
 
         $months = collect(range(0, 5))->map(function (int $offset) use ($monthStart, $guestsByMonth, $checkInsByMonth, $pledgesByMonth, $eventsByMonth): array {
             $month = $monthStart->copy()->addMonths($offset);
             $key = $month->format('Y-m');
             $guests = $guestsByMonth[$key] ?? collect();
+            $statusTotal = function (RsvpStatus $status) use ($guests): int {
+                $row = $guests->first(function (Guest $guest) use ($status): bool {
+                    $value = $guest->rsvp_status instanceof RsvpStatus
+                        ? $guest->rsvp_status
+                        : RsvpStatus::tryFrom((string) $guest->rsvp_status);
+
+                    return $value === $status;
+                });
+
+                return (int) ($row?->getAttribute('total') ?? 0);
+            };
 
             return [
                 'key' => $key,
                 'label' => $month->translatedFormat('M'),
                 'events' => (int) ($eventsByMonth[$key] ?? 0),
-                'guests' => $guests->count(),
-                'attending' => $guests->where('rsvp_status', RsvpStatus::Attending)->count(),
-                'declined' => $guests->where('rsvp_status', RsvpStatus::Declined)->count(),
+                'guests' => (int) $guests->sum(fn (Guest $guest): int => (int) $guest->getAttribute('total')),
+                'attending' => $statusTotal(RsvpStatus::Attending),
+                'declined' => $statusTotal(RsvpStatus::Declined),
                 'check_ins' => (int) ($checkInsByMonth[$key] ?? 0),
                 'pledges' => (int) ($pledgesByMonth[$key] ?? 0),
             ];

@@ -34,7 +34,7 @@
                     @forelse ($guestGroups as $group)
                         <li class="d-flex justify-content-between gap-2 py-1 border-bottom">
                             <span>{{ $group->name }} · {{ trans_choice(':count guest|:count guests', $group->guests->count(), ['count' => $group->guests->count()]) }}</span>
-                            <form method="POST" action="{{ route('events.groups.destroy', [$event, $group]) }}">
+                            <form method="POST" action="{{ route('events.groups.destroy', [$event, $group]) }}" data-emca-confirm="{{ __('Remove this group?') }}">
                                 @csrf
                                 @method('DELETE')
                                 <button class="btn btn-link btn-sm px-0" type="submit">{{ __('Remove') }}</button>

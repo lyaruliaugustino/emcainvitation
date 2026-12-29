@@ -151,6 +151,84 @@ test('a host can record a meeting with attendance', function () {
         ->assertNotFound();
 });
 
+test('a host can view a recorded meeting on the committees page', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->for($host)->create();
+    $chair = Guest::factory()->for($event)->create(['name' => 'Chair Person']);
+    $member = Guest::factory()->for($event)->create(['name' => 'Main Member']);
+    $main = $event->committees()->create([
+        'name' => 'Kamati kuu',
+        'leader_guest_id' => $chair->id,
+    ]);
+    $main->guests()->sync([
+        $chair->id => ['role' => CommitteeRole::Chair->value],
+        $member->id => ['role' => CommitteeRole::Member->value],
+    ]);
+    $meeting = $event->committeeMeetings()->create([
+        'committee_id' => $main->id,
+        'held_at' => now()->timezone($event->scheduleTimezone()),
+        'title' => 'Kikao cha kwanza',
+        'agenda' => "Budget\n<script>alert('xss')</script>",
+        'minutes' => 'Approved food budget',
+    ]);
+    $meeting->attendees()->sync([
+        $chair->id => ['attendance' => MeetingAttendance::Present->value],
+        $member->id => ['attendance' => MeetingAttendance::Excused->value],
+    ]);
+
+    $this->actingAs($host)
+        ->get(route('events.committees.index', $event))
+        ->assertOk()
+        ->assertSee('Kikao cha kwanza')
+        ->assertSee(__('View'))
+        ->assertSee(__(':present present · :excused excused · :absent absent', [
+            'present' => 1,
+            'excused' => 1,
+            'absent' => 0,
+        ]))
+        ->assertSee(route('events.committees.index', ['event' => $event, 'view' => $meeting->getRouteKey()]), false);
+
+    $this->actingAs($host)
+        ->get(route('events.committees.index', ['event' => $event, 'view' => $meeting->getRouteKey()]))
+        ->assertOk()
+        ->assertSee('id="committee-meeting-view-modal"', false)
+        ->assertSee('data-emca-open="1"', false)
+        ->assertSee(__('View meeting'))
+        ->assertSee('Approved food budget')
+        ->assertSee('Chair Person')
+        ->assertSee('Main Member')
+        ->assertSee(MeetingAttendance::Present->label())
+        ->assertSee(MeetingAttendance::Excused->label())
+        ->assertSee('&lt;script&gt;alert(&#039;xss&#039;)&lt;/script&gt;', false)
+        ->assertDontSee("<script>alert('xss')</script>", false);
+
+    $other = User::factory()->create();
+    $this->actingAs($other)
+        ->get(route('events.committees.index', ['event' => $event, 'view' => $meeting->getRouteKey()]))
+        ->assertNotFound();
+
+    $foreignEvent = Event::factory()->for($other)->create();
+    $foreignChair = Guest::factory()->for($foreignEvent)->create();
+    $foreignMain = $foreignEvent->committees()->create([
+        'name' => 'Foreign main',
+        'leader_guest_id' => $foreignChair->id,
+    ]);
+    $foreignMeeting = $foreignEvent->committeeMeetings()->create([
+        'committee_id' => $foreignMain->id,
+        'held_at' => now(),
+        'title' => 'Secret foreign meeting',
+        'agenda' => 'Hidden agenda',
+        'minutes' => 'Hidden minutes',
+    ]);
+
+    $this->actingAs($host)
+        ->get(route('events.committees.index', ['event' => $event, 'view' => $foreignMeeting->getRouteKey()]))
+        ->assertOk()
+        ->assertDontSee('Secret foreign meeting')
+        ->assertDontSee('Hidden agenda')
+        ->assertDontSee('id="committee-meeting-view-modal"', false);
+});
+
 test('budget page lists main and sub committees for allocation', function () {
     $host = User::factory()->create();
     $event = Event::factory()->for($host)->create();

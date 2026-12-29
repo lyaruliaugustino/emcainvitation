@@ -6,6 +6,7 @@
     $meetings = $meetings ?? collect();
     $editCommittee = $editCommittee ?? null;
     $editMeeting = $editMeeting ?? null;
+    $viewMeeting = $viewMeeting ?? null;
     $openCommitteeModal = $openCommitteeModal ?? null;
     $doorCommittee = $event->committees->firstWhere('is_door', true);
     $tz = $event->scheduleTimezone();
@@ -27,9 +28,13 @@
                     <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#committee-sub-modal">
                         <i class="fi fi-rr-plus me-1" aria-hidden="true"></i>{{ __('Add sub-committee') }}
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#committee-meeting-modal">
-                        <i class="fi fi-rr-calendar me-1" aria-hidden="true"></i>{{ __('Record meeting') }}
-                    </button>
+                    <x-overflow-menu>
+                        <li>
+                            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#committee-meeting-modal">
+                                <i class="fi fi-rr-calendar me-2" aria-hidden="true"></i>{{ __('Record meeting') }}
+                            </button>
+                        </li>
+                    </x-overflow-menu>
                 @endif
             </div>
         @endif
@@ -58,14 +63,18 @@
                             · {{ \App\CommitteeRole::Treasurer->label() }}: {{ $mainCommittee->guestWithRole(\App\CommitteeRole::Treasurer)?->name ?? '—' }}
                         </small>
                     </div>
-                    <div class="d-flex flex-wrap gap-2 ms-auto">
-                        <a class="btn btn-sm btn-light" href="{{ route('events.committees.index', ['event' => $event, 'edit' => $mainCommittee->getRouteKey()]) }}">{{ __('Edit') }}</a>
-                        <form method="POST" action="{{ route('events.committees.destroy', [$event, $mainCommittee]) }}" data-emca-confirm="{{ __('Remove the main committee?') }}">
-                            @csrf
-                            @method('DELETE')
-                            <button class="btn btn-sm btn-outline-danger" type="submit">{{ __('Remove') }}</button>
-                        </form>
-                    </div>
+                    <x-overflow-menu class="ms-auto">
+                        <li>
+                            <a class="dropdown-item" href="{{ route('events.committees.index', ['event' => $event, 'edit' => $mainCommittee->getRouteKey()]) }}">{{ __('Edit') }}</a>
+                        </li>
+                        <li>
+                            <form method="POST" action="{{ route('events.committees.destroy', [$event, $mainCommittee]) }}" data-emca-confirm="{{ __('Remove the main committee?') }}">
+                                @csrf
+                                @method('DELETE')
+                                <button class="dropdown-item text-danger" type="submit">{{ __('Remove') }}</button>
+                            </form>
+                        </li>
+                    </x-overflow-menu>
                 </div>
                 <div class="card-body">
                     <ul class="list-unstyled mb-0 emca-committee-members" data-committee-members="{{ $mainCommittee->id }}">
@@ -93,14 +102,18 @@
                                 </h3>
                                 <small class="text-body d-block text-break">{{ __('Chair') }}: {{ $committee->leader?->name ?? '—' }} · {{ trans_choice(':count participant|:count participants', $committee->guests->count()) }}</small>
                             </div>
-                            <div class="d-flex flex-wrap gap-2 ms-auto">
-                                <a class="btn btn-sm btn-light text-nowrap" href="{{ route('events.committees.index', ['event' => $event, 'edit' => $committee->getRouteKey()]) }}">{{ __('Edit') }}</a>
-                                <form method="POST" action="{{ route('events.committees.destroy', [$event, $committee]) }}" data-emca-confirm="{{ __('Remove this committee? Its budget lines will stay in the event budget.') }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger text-nowrap" type="submit">{{ __('Remove') }}</button>
-                                </form>
-                            </div>
+                            <x-overflow-menu class="ms-auto">
+                                <li>
+                                    <a class="dropdown-item" href="{{ route('events.committees.index', ['event' => $event, 'edit' => $committee->getRouteKey()]) }}">{{ __('Edit') }}</a>
+                                </li>
+                                <li>
+                                    <form method="POST" action="{{ route('events.committees.destroy', [$event, $committee]) }}" data-emca-confirm="{{ __('Remove this committee? Its budget lines will stay in the event budget.') }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="dropdown-item text-danger" type="submit">{{ __('Remove') }}</button>
+                                    </form>
+                                </li>
+                            </x-overflow-menu>
                         </div>
                         <div class="card-body">
                             <ul class="list-unstyled mb-3 emca-committee-members" data-committee-members="{{ $committee->id }}">
@@ -128,23 +141,31 @@
                                             <div class="border rounded p-2 mb-2">
                                                 <label class="form-label mb-1" for="door-link-{{ $committee->id }}-{{ $member->id }}">{{ $member->name }}</label>
                                                 <input id="door-link-{{ $committee->id }}-{{ $member->id }}" class="form-control form-control-sm mb-2 emca-share-link" value="{{ $doorUrl }}" readonly>
-                                                <div class="d-flex flex-wrap gap-2">
-                                                    <button type="button" class="btn btn-sm btn-light" data-copy="{{ $doorUrl }}" data-copied="{{ __('Copied') }}">{{ __('Copy door link') }}</button>
+                                                <x-overflow-menu>
+                                                    <li>
+                                                        <button type="button" class="dropdown-item" data-copy="{{ $doorUrl }}" data-copied="{{ __('Copied') }}">{{ __('Copy door link') }}</button>
+                                                    </li>
                                                     @if ($member->doorWhatsAppUrl())
-                                                        <a class="btn btn-sm btn-light" href="{{ $member->doorWhatsAppUrl() }}" target="_blank" rel="noopener">{{ __('WhatsApp door link') }}</a>
+                                                        <li>
+                                                            <a class="dropdown-item" href="{{ $member->doorWhatsAppUrl() }}" target="_blank" rel="noopener">{{ __('WhatsApp door link') }}</a>
+                                                        </li>
                                                     @endif
-                                                    <form method="POST" action="{{ route('events.committees.door.rotate', [$event, $committee]) }}">
-                                                        @csrf
-                                                        <input type="hidden" name="guest_id" value="{{ $member->id }}">
-                                                        <button class="btn btn-sm btn-outline-secondary" type="submit" data-emca-confirm="{{ __('Renew this door link? The old link will stop working.') }}">{{ __('Renew door link') }}</button>
-                                                    </form>
-                                                    <form method="POST" action="{{ route('events.committees.door.close', [$event, $committee]) }}">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <input type="hidden" name="guest_id" value="{{ $member->id }}">
-                                                        <button class="btn btn-sm btn-outline-danger" type="submit">{{ __('Revoke') }}</button>
-                                                    </form>
-                                                </div>
+                                                    <li>
+                                                        <form method="POST" action="{{ route('events.committees.door.rotate', [$event, $committee]) }}" data-emca-confirm="{{ __('Renew this door link? The old link will stop working.') }}">
+                                                            @csrf
+                                                            <input type="hidden" name="guest_id" value="{{ $member->id }}">
+                                                            <button class="dropdown-item" type="submit">{{ __('Renew door link') }}</button>
+                                                        </form>
+                                                    </li>
+                                                    <li>
+                                                        <form method="POST" action="{{ route('events.committees.door.close', [$event, $committee]) }}" data-emca-confirm="{{ __('Revoke this door link?') }}">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <input type="hidden" name="guest_id" value="{{ $member->id }}">
+                                                            <button class="dropdown-item text-danger" type="submit">{{ __('Revoke') }}</button>
+                                                        </form>
+                                                    </li>
+                                                </x-overflow-menu>
                                             </div>
                                         @endif
                                     @endforeach
@@ -158,7 +179,7 @@
                                         <button class="btn btn-sm btn-secondary" type="submit">{{ __('Give the door link') }}</button>
                                     </form>
                                     @if ($committee->is_door)
-                                        <form method="POST" action="{{ route('events.committees.door.release', [$event, $committee]) }}">
+                                        <form method="POST" action="{{ route('events.committees.door.release', [$event, $committee]) }}" data-emca-confirm="{{ __('Remove this committee from the door link?') }}">
                                             @csrf
                                             @method('DELETE')
                                             <button class="btn btn-link btn-sm px-0" type="submit">{{ __('Remove this committee from the door link') }}</button>
@@ -178,24 +199,44 @@
 
         @if ($mainCommittee)
             <h3 class="h6">{{ __('Meetings') }}</h3>
-            <div class="row g-3 emca-data-panel" data-simplebar>
+            <div class="row g-3 align-items-start emca-data-panel" data-simplebar>
                 @forelse ($meetings as $meeting)
-                    <div class="col-md-6">
-                        <div class="card">
+                    @php
+                        $presentCount = $meeting->attendees->filter(fn ($guest) => ($guest->pivot->attendance ?? null) === \App\MeetingAttendance::Present->value)->count();
+                        $excusedCount = $meeting->attendees->filter(fn ($guest) => ($guest->pivot->attendance ?? null) === \App\MeetingAttendance::Excused->value)->count();
+                        $absentCount = $meeting->attendees->filter(fn ($guest) => ($guest->pivot->attendance ?? null) === \App\MeetingAttendance::Absent->value)->count();
+                    @endphp
+                    <div class="col-12 col-lg-6">
+                        <div class="card h-100">
                             <div class="card-body">
-                                <div class="d-flex justify-content-between gap-2">
-                                    <div>
-                                        <p class="fw-semibold mb-0">{{ $meeting->title }}</p>
-                                        <p class="text-body mb-0">{{ $meeting->committee?->name }} · {{ $meeting->held_at?->timezone($tz)->translatedFormat('j M Y, g:i A') }}</p>
+                                <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="fw-semibold mb-1 text-break">{{ $meeting->title }}</p>
+                                        <p class="text-body mb-1">{{ $meeting->committee?->name }} · {{ $meeting->held_at?->timezone($tz)->translatedFormat('j M Y, g:i A') }}</p>
+                                        @if ($meeting->attendees->isNotEmpty())
+                                            <p class="text-body mb-1">{{ __(':present present · :excused excused · :absent absent', ['present' => $presentCount, 'excused' => $excusedCount, 'absent' => $absentCount]) }}</p>
+                                        @endif
+                                        @if (filled($meeting->agenda))
+                                            <p class="text-body mb-0 text-break">{{ \Illuminate\Support\Str::limit($meeting->agenda, 120) }}</p>
+                                        @elseif (filled($meeting->minutes))
+                                            <p class="text-body mb-0 text-break">{{ \Illuminate\Support\Str::limit($meeting->minutes, 120) }}</p>
+                                        @endif
                                     </div>
-                                    <div class="d-flex gap-2">
-                                        <a class="btn btn-sm btn-light" href="{{ route('events.committees.index', ['event' => $event, 'meeting' => $meeting->getRouteKey()]) }}">{{ __('Edit') }}</a>
-                                        <form method="POST" action="{{ route('events.committee-meetings.destroy', [$event, $meeting]) }}" data-emca-confirm="{{ __('Remove this meeting?') }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="btn btn-sm btn-outline-danger" type="submit">{{ __('Remove') }}</button>
-                                        </form>
-                                    </div>
+                                    <x-overflow-menu>
+                                        <li>
+                                            <a class="dropdown-item" href="{{ route('events.committees.index', ['event' => $event, 'view' => $meeting->getRouteKey()]) }}">{{ __('View') }}</a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="{{ route('events.committees.index', ['event' => $event, 'meeting' => $meeting->getRouteKey()]) }}">{{ __('Edit') }}</a>
+                                        </li>
+                                        <li>
+                                            <form method="POST" action="{{ route('events.committee-meetings.destroy', [$event, $meeting]) }}" data-emca-confirm="{{ __('Remove this meeting?') }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="dropdown-item text-danger" type="submit">{{ __('Remove') }}</button>
+                                            </form>
+                                        </li>
+                                    </x-overflow-menu>
                                 </div>
                             </div>
                         </div>
@@ -238,6 +279,13 @@
 @if ($mainCommittee)
     @include('events.partials.modals.committee-meeting', [
         'open' => in_array($openCommitteeModal, ['meeting', 'meeting-edit'], true) || $editMeeting !== null,
+    ])
+@endif
+
+@if ($viewMeeting)
+    @include('events.partials.modals.committee-meeting-view', [
+        'meeting' => $viewMeeting,
+        'open' => true,
     ])
 @endif
 @endif

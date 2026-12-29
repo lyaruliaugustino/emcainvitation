@@ -3,7 +3,7 @@
  * then swaps the changed parts of the page instead of letting the browser reload it.
  *
  * Markup contract:
- * - body[data-emca-layout]      layouts with the same value can be swapped into each other.
+ * - body[data-emca-layout]      layouts with the same value swap their regions; a different layout replaces the page.
  * - body[data-emca-swap="all"]  replace every [data-emca-region]; otherwise only the region around the form.
  * - [data-emca-region="name"]   parts of the page that are replaced after a submit.
  * - [data-emca-sync="name"]     small pieces outside the regions (wallet chip, badges, menu) refreshed when they change.
@@ -26,14 +26,66 @@
     };
 
     const stripHash = (url) => url.split('#')[0];
+    const hashFrom = (url) => {
+        try {
+            return new URL(url, window.location.href).hash;
+        } catch (error) {
+            return '';
+        }
+    };
+    const scrollToHash = (url) => {
+        const hash = hashFrom(url);
+
+        if (! hash || hash === '#') {
+            return false;
+        }
+
+        const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+
+        if (! target) {
+            return false;
+        }
+
+        target.scrollIntoView();
+
+        return true;
+    };
     let renderedUrl = stripHash(window.location.href);
     const loadedScripts = new Set(
         [...document.querySelectorAll('script[src]')].map((script) => new URL(script.getAttribute('src'), window.location.href).href),
     );
+    const isRuntimeStyle = (style) => {
+        const css = style.textContent || '';
+
+        return css.includes('.swal2-container')
+            || css.includes('.apexcharts-')
+            || css.includes('.flatpickr-');
+    };
+    const markPageStyles = (root = document) => {
+        root.querySelectorAll('style').forEach((style) => {
+            if (! isRuntimeStyle(style)) {
+                style.setAttribute('data-emca-page-style', '1');
+            }
+        });
+    };
+
+    markPageStyles();
     let serverBodyClasses = [...document.body.classList];
     const menuSignature = (menu) => [...menu.querySelectorAll('a, button')]
         .map((link) => `${link.getAttribute('href') ?? ''}|${link.textContent.replace(/\s+/g, ' ').trim()}`)
         .join('\n');
+    const keepMenuLinksInSameTab = (root = document) => {
+        root.querySelectorAll('.menubar a[href]').forEach((link) => {
+            try {
+                if (new URL(link.href, window.location.href).origin === window.location.origin) {
+                    link.removeAttribute('target');
+                    link.removeAttribute('rel');
+                }
+            } catch (error) {
+                return;
+            }
+        });
+    };
 
     const progress = (() => {
         let bar = null;
@@ -209,6 +261,71 @@
         return openIds;
     };
 
+    const scriptPath = (absolute) => new URL(absolute, window.location.href).pathname;
+
+    const libraryAlreadyOnPage = (absolute) => {
+        const path = scriptPath(absolute);
+
+        if (window.jQuery && /\/jquery(?:\.min)?\.js$/i.test(path)) {
+            return true;
+        }
+
+        return Boolean(window.bootstrap && /\/bootstrap(?:\.min)?\.js$/i.test(path));
+    };
+
+    const scriptCanBindBootstrap = (absolute) => /\/(?:bootstrap(?:\.min)?\.js|global\.min\.js)$/i.test(scriptPath(absolute));
+
+    const isBootstrapListener = (listener) => Boolean(
+        listener
+        && typeof listener.uidEvent === 'string'
+        && typeof listener.callable === 'function',
+    );
+
+    const withSingleBootstrap = async (absolute, load) => {
+        if (! window.bootstrap || ! absolute || ! scriptCanBindBootstrap(absolute)) {
+            return load();
+        }
+
+        const existing = window.bootstrap;
+        const added = [];
+        const original = document.addEventListener;
+
+        document.addEventListener = function (type, listener, options) {
+            added.push({ type, listener, options });
+
+            return original.call(this, type, listener, options);
+        };
+
+        try {
+            return await load();
+        } finally {
+            document.addEventListener = original;
+            added.forEach(({ type, listener, options }) => {
+                if (isBootstrapListener(listener)) {
+                    document.removeEventListener(type, listener, options);
+                }
+            });
+            window.bootstrap = existing;
+        }
+    };
+
+    const waitForScript = (live) => new Promise((resolve) => {
+        let settled = false;
+        const finish = (loaded) => {
+            if (settled) {
+                return;
+            }
+
+            settled = true;
+            window.clearTimeout(timer);
+            resolve(loaded);
+        };
+        const timer = window.setTimeout(() => finish(false), 8000);
+
+        live.addEventListener('load', () => finish(true), { once: true });
+        live.addEventListener('error', () => finish(false), { once: true });
+    });
+
     const runScripts = async (scripts) => {
         if (scripts.length === 0) {
             return;
@@ -250,7 +367,9 @@
                 if (source) {
                     const absolute = new URL(source, window.location.href).href;
 
-                    if (loadedScripts.has(absolute) && !inert.hasAttribute('data-emca-rerun')) {
+                    if ((loadedScripts.has(absolute) && !inert.hasAttribute('data-emca-rerun'))
+                        || libraryAlreadyOnPage(absolute)) {
+                        loadedScripts.add(absolute);
                         continue;
                     }
 
@@ -261,22 +380,19 @@
                 [...inert.attributes].forEach((attribute) => live.setAttribute(attribute.name, attribute.value));
                 live.textContent = inert.textContent;
 
-                const loaded = source
-                    ? new Promise((resolve) => {
-                        live.addEventListener('load', resolve);
-                        live.addEventListener('error', resolve);
-                    })
-                    : null;
+                const loaded = source ? waitForScript(live) : null;
 
                 if (source) {
                     live.async = false;
                 }
 
-                inert.replaceWith(live);
+                await withSingleBootstrap(source ? new URL(source, window.location.href).href : '', async () => {
+                    inert.replaceWith(live);
 
-                if (loaded) {
-                    await loaded;
-                }
+                    if (loaded) {
+                        await loaded;
+                    }
+                });
             }
         } finally {
             await Promise.resolve();
@@ -299,6 +415,125 @@
                 document.head.appendChild(document.importNode(link, true));
             }
         });
+    };
+
+    const stylesheetHref = (link) => new URL(link.getAttribute('href'), window.location.href).href;
+
+    const replaceHeadForLayout = async (doc) => {
+        document.title = doc.title || document.title;
+
+        [...document.documentElement.attributes].forEach((attribute) => {
+            if (attribute.name === 'data-app-sidebar') {
+                return;
+            }
+
+            if (! doc.documentElement.hasAttribute(attribute.name)) {
+                document.documentElement.removeAttribute(attribute.name);
+            }
+        });
+        [...doc.documentElement.attributes].forEach((attribute) => {
+            document.documentElement.setAttribute(attribute.name, attribute.value);
+        });
+
+        const wantedStyles = [...doc.head.querySelectorAll('link[rel="stylesheet"]')];
+        const wantedHrefs = new Set(wantedStyles.map(stylesheetHref));
+
+        document.head.querySelectorAll('link[rel="stylesheet"]').forEach((link) => {
+            if (! wantedHrefs.has(link.href)) {
+                link.remove();
+            }
+        });
+
+        const presentStyles = new Set(
+            [...document.head.querySelectorAll('link[rel="stylesheet"]')].map((link) => link.href),
+        );
+
+        wantedStyles.forEach((link) => {
+            if (! presentStyles.has(stylesheetHref(link))) {
+                document.head.appendChild(document.importNode(link, true));
+            }
+        });
+
+        // Keep styles that libraries inject at runtime, such as SweetAlert2.
+        // Those scripts do not run again after a layout swap, so dropping the
+        // style leaves the alert unstyled at the bottom of the page.
+        document.head.querySelectorAll('style[data-emca-page-style]').forEach((style) => style.remove());
+        doc.head.querySelectorAll('style').forEach((style) => {
+            const copy = document.importNode(style, true);
+            copy.setAttribute('data-emca-page-style', '1');
+            document.head.appendChild(copy);
+        });
+
+        for (const inert of doc.head.querySelectorAll('script')) {
+            const source = inert.getAttribute('src');
+
+            if (! source) {
+                continue;
+            }
+
+            const absolute = new URL(source, window.location.href).href;
+
+            if (loadedScripts.has(absolute) || libraryAlreadyOnPage(absolute)) {
+                loadedScripts.add(absolute);
+                continue;
+            }
+
+            loadedScripts.add(absolute);
+
+            const live = document.createElement('script');
+            [...inert.attributes].forEach((attribute) => live.setAttribute(attribute.name, attribute.value));
+            live.async = false;
+
+            const loaded = await withSingleBootstrap(absolute, async () => {
+                document.head.appendChild(live);
+
+                return waitForScript(live);
+            });
+
+            if (! loaded) {
+                return false;
+            }
+        }
+
+        return true;
+    };
+
+    const rememberHistory = (finalUrl) => {
+        if (finalUrl === window.location.href) {
+            return;
+        }
+
+        if (stripHash(new URL(finalUrl).href) === stripHash(new URL(renderedUrl, window.location.href).href)) {
+            window.history.replaceState(window.history.state, '', finalUrl);
+        } else {
+            window.history.pushState({ emca: true }, '', finalUrl);
+        }
+    };
+
+    const adoptDocument = async (doc, finalUrl) => {
+        if (! doc.body?.dataset.emcaLayout) {
+            return false;
+        }
+
+        closeOpenModals();
+
+        if (! await replaceHeadForLayout(doc)) {
+            return false;
+        }
+
+        document.body.replaceWith(document.importNode(doc.body, true));
+        serverBodyClasses = [...document.body.classList];
+        rememberHistory(finalUrl);
+        renderedUrl = stripHash(finalUrl);
+        keepMenuLinksInSameTab();
+        await runScripts([...document.body.querySelectorAll('script')]);
+        document.dispatchEvent(new CustomEvent('emca:page-load', { detail: { url: finalUrl } }));
+        dismissFlashes();
+        if (! scrollToHash(finalUrl)) {
+            window.scrollTo({ top: 0 });
+        }
+
+        return true;
     };
 
     const syncPieces = (doc, pathChanged) => {
@@ -360,7 +595,7 @@
         const swapAll = document.body.dataset.emcaSwap === 'all';
         const names = swapAll
             ? [...document.querySelectorAll('[data-emca-region]')].map((region) => region.dataset.emcaRegion)
-            : [form.closest('[data-emca-region]')?.dataset.emcaRegion].filter(Boolean);
+            : [form?.closest('[data-emca-region]')?.dataset.emcaRegion].filter(Boolean);
         const pairs = names.map((name) => [
             document.querySelector(`[data-emca-region="${name}"]`),
             doc.querySelector(`[data-emca-region="${name}"]`),
@@ -389,10 +624,8 @@
             return imported;
         });
 
-        syncPieces(doc, pathChanged);
-
-        if (finalUrl !== stripHash(window.location.href)) {
-            if (new URL(finalUrl).href === new URL(previousPath).href) {
+        if (finalUrl !== window.location.href) {
+            if (stripHash(new URL(finalUrl).href) === stripHash(new URL(previousPath, window.location.href).href)) {
                 window.history.replaceState(window.history.state, '', finalUrl);
             } else {
                 window.history.pushState({ emca: true }, '', finalUrl);
@@ -400,6 +633,8 @@
         }
 
         renderedUrl = stripHash(finalUrl);
+        syncPieces(doc, pathChanged);
+        keepMenuLinksInSameTab();
 
         reopened.forEach((id) => {
             const modal = document.getElementById(id);
@@ -416,6 +651,7 @@
         dismissFlashes();
         window.ScrollTrigger?.refresh?.();
         scrollToFeedback(regions, pathChanged);
+        scrollToHash(finalUrl);
 
         return true;
     };
@@ -447,7 +683,8 @@
     };
 
     const handleResponse = async (response, form, requestUrl) => {
-        const finalUrl = stripHash(response.url || requestUrl);
+        const responseUrl = response.url || requestUrl;
+        const finalUrl = stripHash(responseUrl) + (hashFrom(requestUrl) || hashFrom(responseUrl));
         const type = response.headers.get('content-type') || '';
 
         if (response.status === 419) {
@@ -470,6 +707,12 @@
                 return 'done';
             }
 
+            if (/attachment/i.test(response.headers.get('content-disposition') || '') || type.includes('text/csv') || type.includes('octet-stream')) {
+                await download(response);
+
+                return 'done';
+            }
+
             window.location.assign(finalUrl);
 
             return 'leaving';
@@ -482,6 +725,13 @@
             if (!response.ok) {
                 toast(failureMessage(response.status));
 
+                return 'done';
+            }
+
+            // Marketing pages load Insectra Bootstrap and jQuery. The host panel
+            // loads the admin bundle. Keep the copy already on the page so a
+            // layout swap does not bind each dropdown twice.
+            if (await adoptDocument(doc, finalUrl)) {
                 return 'done';
             }
 
@@ -533,6 +783,7 @@
             headers: {
                 Accept: 'text/html, application/xhtml+xml',
                 'X-Emca-Layout': document.body.dataset.emcaLayout,
+                'X-Emca-Swap': '1',
             },
         };
 
@@ -655,11 +906,154 @@
                     return;
                 }
 
+                form.dataset.emcaConfirmed = '1';
+
+                if (canSwapPages()) {
+                    submit(form, button, 'POST');
+
+                    return;
+                }
+
                 form.dataset.emcaBusy = '1';
                 progress.start();
                 HTMLFormElement.prototype.submit.call(form);
             });
     });
+
+    const canSwapPages = () => document.body.dataset.emcaLayout
+        && document.body.dataset.emcaSwap === 'all'
+        && typeof window.fetch === 'function';
+
+    let createModalRequest = null;
+
+    const refreshCreateModal = () => {
+        const modal = document.getElementById('createEventModal');
+        const form = modal?.querySelector('form');
+
+        if (!form) {
+            return;
+        }
+
+        const draftKey = form.dataset.eventDraftKey;
+        const keepValues = Boolean(draftKey && window.sessionStorage.getItem(draftKey))
+            || modal?.dataset.emcaOpen === '1';
+
+        if (!keepValues) {
+            form.reset();
+        }
+
+        form.querySelector('[data-organization-host-toggle]')?.dispatchEvent(new Event('change'));
+        form.dispatchEvent(new Event('input'));
+        form.dispatchEvent(new Event('change'));
+    };
+
+    const loadCreateModal = async () => {
+        if (document.getElementById('createEventModal')) {
+            return document.getElementById('createEventModal');
+        }
+
+        const url = document.body.dataset.emcaCreateModalUrl;
+        const pending = document.querySelector('[data-emca-create-modal="pending"]');
+
+        if (!url || !pending) {
+            return null;
+        }
+
+        if (!createModalRequest) {
+            createModalRequest = window.fetch(url, {
+                credentials: 'same-origin',
+                headers: { Accept: 'text/html, application/xhtml+xml' },
+            }).then(async (response) => {
+                if (!response.ok) {
+                    throw new Error('create-modal');
+                }
+
+                return response.text();
+            }).finally(() => {
+                createModalRequest = null;
+            });
+        }
+
+        const html = await createModalRequest;
+        const holder = document.createElement('div');
+        holder.innerHTML = html;
+        const nodes = [...holder.childNodes];
+        pending.replaceWith(...nodes);
+        await runScripts(nodes.flatMap((node) => (
+            node instanceof Element
+                ? [...(node.matches('script') ? [node] : []), ...node.querySelectorAll('script')]
+                : []
+        )));
+        document.dispatchEvent(new CustomEvent('emca:page-load', { detail: { url: window.location.href } }));
+
+        return document.getElementById('createEventModal');
+    };
+
+    document.addEventListener('click', async (event) => {
+        const trigger = event.target instanceof Element
+            ? event.target.closest('[data-bs-target="#createEventModal"]')
+            : null;
+
+        if (!(trigger instanceof HTMLElement) || document.getElementById('createEventModal')) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        setLoading(trigger, true);
+        progress.start();
+
+        try {
+            const modal = await loadCreateModal();
+
+            if (!modal || !window.bootstrap?.Modal) {
+                window.location.assign(trigger.getAttribute('href') || document.body.dataset.emcaCreateEventUrl || document.body.dataset.emcaCreateModalUrl);
+
+                return;
+            }
+
+            refreshCreateModal();
+            window.bootstrap.Modal.getOrCreateInstance(modal).show();
+        } catch (error) {
+            console.error(error);
+            toast(messages.offline);
+        } finally {
+            setLoading(trigger, false);
+            progress.done();
+        }
+    }, true);
+
+    const visit = async (url, trigger) => {
+        document.documentElement.classList.add('emca-busy');
+        setLoading(trigger, true);
+        progress.start();
+
+        let outcome = 'done';
+
+        try {
+            const response = await window.fetch(url, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'text/html, application/xhtml+xml',
+                    'X-Emca-Layout': document.body.dataset.emcaLayout,
+                    'X-Emca-Swap': '1',
+                },
+            });
+            outcome = await handleResponse(response, trigger, url);
+        } catch (error) {
+            console.error(error);
+            toast(messages.offline);
+            window.location.assign(url);
+            outcome = 'leaving';
+        } finally {
+            if (outcome !== 'leaving') {
+                document.documentElement.classList.remove('emca-busy');
+                setLoading(trigger, false);
+                progress.done();
+            }
+        }
+    };
 
     document.addEventListener('click', (event) => {
         const control = event.target instanceof Element
@@ -671,27 +1065,40 @@
             || control.getAttribute('aria-disabled') === 'true'
             || !control.href
             || control.hasAttribute('download')
-            || (control.target && control.target !== '_self')
+            || control.hasAttribute('data-emca-native')
+            || control.hasAttribute('data-emca-canva-open')
+            || control.hasAttribute('data-bs-toggle')
+            || (control.target && control.target !== '_self' && !control.closest('.menubar'))
             || event.metaKey
             || event.ctrlKey
             || event.shiftKey
-            || event.altKey) {
+            || event.altKey
+            || event.button !== 0) {
             return;
         }
 
-        window.queueMicrotask(() => {
-            if (event.defaultPrevented) {
-                return;
-            }
+        const nextUrl = new URL(control.href, window.location.href);
 
-            const nextUrl = new URL(control.href, window.location.href);
+        if (!['http:', 'https:'].includes(nextUrl.protocol)
+            || nextUrl.origin !== window.location.origin
+            || nextUrl.href.split('#')[0] === window.location.href.split('#')[0]) {
+            return;
+        }
 
-            if (['http:', 'https:'].includes(nextUrl.protocol)
-                && nextUrl.href.split('#')[0] !== window.location.href.split('#')[0]) {
-                progress.flash(10000);
-            }
-        });
-    }, true);
+        if (event.defaultPrevented) {
+            return;
+        }
+
+        if (canSwapPages()) {
+            event.preventDefault();
+            visit(nextUrl.href, control);
+
+            return;
+        }
+
+        progress.start();
+        window.addEventListener('pagehide', () => progress.done(), { once: true });
+    });
 
     window.addEventListener('submit', (event) => {
         const form = event.target;
@@ -751,7 +1158,9 @@
         }
     });
 
+    keepMenuLinksInSameTab();
+    document.addEventListener('emca:page-load', () => keepMenuLinksInSameTab());
     dismissFlashes();
 
-    window.emcaAjax = { toast, progress, setLoading, dismissFlashes };
+    window.emcaAjax = { toast, progress, setLoading, dismissFlashes, visit };
 })();

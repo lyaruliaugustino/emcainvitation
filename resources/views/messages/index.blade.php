@@ -6,7 +6,7 @@
 
 @section('content')
     <div class="row">
-        <div class="col-md-4 col-xl-2">
+        <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
                 <div class="card-body d-flex align-items-center gap-3">
                     <span class="emca-kpi-icon"><i class="fi fi-rr-paper-plane"></i></span>
@@ -17,7 +17,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 col-xl-2">
+        <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
                 <div class="card-body d-flex align-items-center gap-3">
                     <span class="emca-kpi-icon is-soft"><i class="fi fi-rr-box-open"></i></span>
@@ -28,7 +28,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 col-xl-2">
+        <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
                 <div class="card-body d-flex align-items-center gap-3">
                     <span class="emca-kpi-icon is-dark"><i class="fi fi-rr-coins"></i></span>
@@ -39,7 +39,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 col-xl-2">
+        <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
                 <div class="card-body d-flex align-items-center gap-3">
                     <span class="emca-kpi-icon"><i class="fi fi-rr-time-past"></i></span>
@@ -50,7 +50,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 col-xl-2">
+        <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
                 <div class="card-body d-flex align-items-center gap-3">
                     <span class="emca-kpi-icon is-soft"><i class="fi fi-rr-check"></i></span>
@@ -61,7 +61,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 col-xl-2">
+        <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
                 <div class="card-body d-flex align-items-center gap-3">
                     <span class="emca-kpi-icon is-dark"><i class="fi fi-rr-cross-circle"></i></span>

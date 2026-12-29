@@ -33,16 +33,18 @@
                                     <span class="fw-semibold">{{ $item->label }}</span>
                                     <span class="text-body">{{ $item->kind->label() }}{{ $item->sector ? ' · '.$item->sector : '' }}{{ $item->committee ? ' · '.$item->committee->name : '' }}, TZS {{ number_format($item->amount) }}</span>
                                 </span>
-                                <div class="d-flex align-items-center gap-2">
-                                    <a class="btn btn-sm btn-light" href="{{ route('events.budget.index', ['event' => $event, 'edit' => $item->getRouteKey()]) }}">
-                                        <i class="fi fi-rr-edit me-1" aria-hidden="true"></i>{{ __('Edit') }}
-                                    </a>
-                                    <form method="POST" action="{{ route('events.budget-items.destroy', [$event, $item]) }}" data-emca-confirm="{{ __('Remove this budget line?') }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger" type="submit"><i class="fi fi-rr-trash me-1" aria-hidden="true"></i>{{ __('Remove') }}</button>
-                                    </form>
-                                </div>
+                                <x-overflow-menu>
+                                    <li>
+                                        <a class="dropdown-item" href="{{ route('events.budget.index', ['event' => $event, 'edit' => $item->getRouteKey()]) }}">{{ __('Edit') }}</a>
+                                    </li>
+                                    <li>
+                                        <form method="POST" action="{{ route('events.budget-items.destroy', [$event, $item]) }}" data-emca-confirm="{{ __('Remove this budget line?') }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="dropdown-item text-danger" type="submit">{{ __('Remove') }}</button>
+                                        </form>
+                                    </li>
+                                </x-overflow-menu>
                             </div>
                         </div>
                     </div>

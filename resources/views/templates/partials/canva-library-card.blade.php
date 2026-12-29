@@ -17,21 +17,31 @@
             @if (auth()->user()?->isLead())
                 <button type="button" class="btn btn-light w-100 mt-auto" disabled>{{ __('Open Canva') }}</button>
             @else
-                <div class="d-grid gap-2 mt-auto">
-                    <a href="{{ route('canva.library') }}" class="btn btn-primary" data-emca-canva-open>{{ __('1. Open Canva') }}</a>
-                    @if (filled(auth()->user()?->canva_design_id))
-                        <form method="POST" action="{{ route('canva.library.import') }}">
-                            @csrf
-                            <button type="submit" class="btn btn-light w-100">{{ __('2. Bring artwork in') }}</button>
-                        </form>
-                    @endif
-                    @if (! empty($pendingCanva))
-                        <a href="{{ route('template-library.canva.create') }}" class="btn btn-outline-primary w-100">{{ __('3. Save to my templates') }}</a>
-                        <form method="POST" action="{{ route('template-library.canva.discard') }}">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-light w-100">{{ __('Cancel') }}</button>
-                        </form>
+                <div class="d-flex flex-wrap gap-2 mt-auto align-items-center">
+                    <a href="{{ route('canva.library') }}" class="btn btn-primary flex-grow-1" data-emca-canva-open>{{ __('1. Open Canva') }}</a>
+                    @if (filled(auth()->user()?->canva_design_id) || ! empty($pendingCanva))
+                        <x-overflow-menu>
+                            @if (filled(auth()->user()?->canva_design_id))
+                                <li>
+                                    <form method="POST" action="{{ route('canva.library.import') }}">
+                                        @csrf
+                                        <button type="submit" class="dropdown-item">{{ __('2. Bring artwork in') }}</button>
+                                    </form>
+                                </li>
+                            @endif
+                            @if (! empty($pendingCanva))
+                                <li>
+                                    <a href="{{ route('template-library.canva.create') }}" class="dropdown-item">{{ __('3. Save to my templates') }}</a>
+                                </li>
+                                <li>
+                                    <form method="POST" action="{{ route('template-library.canva.discard') }}" data-emca-confirm="{{ __('Discard this Canva artwork?') }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="dropdown-item">{{ __('Cancel') }}</button>
+                                    </form>
+                                </li>
+                            @endif
+                        </x-overflow-menu>
                     @endif
                 </div>
             @endif

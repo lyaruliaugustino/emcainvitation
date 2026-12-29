@@ -115,8 +115,9 @@ class SeatingController extends Controller
             return null;
         }
 
-        return $event->tables()->with('pledgeTier')->get()->first(
-            fn (EventTable $table): bool => mb_strtolower($table->name) === mb_strtolower($name)
-        );
+        return $event->tables()
+            ->with('pledgeTier')
+            ->whereRaw('lower(name) = ?', [mb_strtolower($name)])
+            ->first();
     }
 }

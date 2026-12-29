@@ -19,9 +19,10 @@
             .no-print { display: none !important; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('admin/assets/css/emca-ajax.css') }}?v={{ filemtime(public_path('admin/assets/css/emca-ajax.css')) }}">
 </head>
 <body>
-    <p class="no-print"><button type="button" onclick="window.print()">{{ __('Print') }}</button></p>
+    <p class="no-print"><button type="button" data-print-cards>{{ __('Print') }}</button></p>
     <h1>{{ $event->title }}</h1>
     <p class="meta">{{ $event->type->label() }} · {{ __('Table cards') }}</p>
 
@@ -62,5 +63,27 @@
             @endforeach
         </div>
     @endif
+    <script>
+        (() => {
+            const bar = document.createElement('div');
+            bar.className = 'emca-progress is-active';
+            bar.setAttribute('aria-hidden', 'true');
+            bar.innerHTML = `<div class="emca-progress-dots">${Array.from({ length: 11 }, () => '<span class="emca-progress-dot"></span>').join('')}</div>`;
+            document.body.appendChild(bar);
+
+            const hide = () => {
+                bar.classList.remove('is-active');
+                bar.classList.add('is-done');
+            };
+
+            window.addEventListener('load', hide);
+            document.querySelector('[data-print-cards]')?.addEventListener('click', () => {
+                bar.classList.remove('is-done');
+                bar.classList.add('is-active');
+                window.print();
+                hide();
+            });
+        })();
+    </script>
 </body>
 </html>

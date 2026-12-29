@@ -18,8 +18,10 @@ function setAppSettings(newSettings = {}) {
 function applySettings() {
 	document.documentElement.setAttribute("data-bs-theme", appSettings.appTheme);
 
-	if (window.innerWidth >= 1191) {
-		document.documentElement.setAttribute("data-app-sidebar", appSettings.appSidebar);
+	if (window.innerWidth >= 1200) {
+		if (! document.documentElement.hasAttribute("data-app-sidebar")) {
+			document.documentElement.setAttribute("data-app-sidebar", appSettings.appSidebar);
+		}
 	}
 
 	document.documentElement.setAttribute("data-color-theme", appSettings.appColor);
@@ -27,4 +29,5 @@ function applySettings() {
 
 // Initialize
 document.addEventListener("DOMContentLoaded", applySettings);
+document.addEventListener("emca:page-load", applySettings);
 window.setAppSettings = setAppSettings;

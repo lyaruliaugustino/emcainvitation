@@ -34,11 +34,12 @@
             @if (auth()->user()->isLead() && $template->host_only)
                 <a href="{{ route('become-host.create') }}" class="btn btn-primary w-100 mt-auto">{{ __('Become a host') }}</a>
             @else
-                <div class="d-grid gap-2 mt-auto">
+                <div class="d-flex flex-wrap gap-2 mt-auto align-items-center">
                     @if ($forEvent ?? null)
                         <form
                             method="POST"
                             action="{{ route('events.design.use-template', $forEvent) }}"
+                            class="flex-grow-1"
                             @if ($forEvent->hasCustomCardDesign())
                                 data-emca-confirm="{{ __('Replace the card on this invitation? Custom colours, layout, and text positions will be cleared.') }}"
                             @endif
@@ -48,18 +49,22 @@
                             <button type="submit" class="btn btn-primary w-100">{{ __('Use on this invitation') }}</button>
                         </form>
                     @else
-                        @if ($template->isHostCard())
-                            <a href="{{ route('template-library.cards.edit', $template) }}" class="btn btn-outline-primary w-100">{{ __('Edit saved card') }}</a>
-                        @endif
-                        <x-new-event variant="primary" class="w-100" :data-emca-fill="json_encode(array_filter(['invitation_template_id' => $template->id, 'type' => $template->category?->is_active ? $template->category->slug : null]))">
+                        <x-new-event variant="primary" class="flex-grow-1" :data-emca-fill="json_encode(array_filter(['invitation_template_id' => $template->id, 'type' => $template->category?->is_active ? $template->category->slug : null]))">
                             {{ __('Use this card') }}
                         </x-new-event>
                         @if ($template->isHostCard())
-                            <form method="POST" action="{{ route('template-library.cards.destroy', $template) }}" data-emca-confirm="{{ __('Delete :name? Events that used it keep their details with the default design.', ['name' => $template->name]) }}">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger w-100">{{ __('Delete card') }}</button>
-                            </form>
+                            <x-overflow-menu>
+                                <li>
+                                    <a href="{{ route('template-library.cards.edit', $template) }}" class="dropdown-item">{{ __('Edit saved card') }}</a>
+                                </li>
+                                <li>
+                                    <form method="POST" action="{{ route('template-library.cards.destroy', $template) }}" data-emca-confirm="{{ __('Delete :name? Events that used it keep their details with the default design.', ['name' => $template->name]) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="dropdown-item text-danger">{{ __('Delete card') }}</button>
+                                    </form>
+                                </li>
+                            </x-overflow-menu>
                         @endif
                     @endif
                 </div>

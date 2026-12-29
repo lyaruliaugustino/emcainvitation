@@ -259,19 +259,22 @@ test('use this card puts the canva artwork into the create event preview data', 
         ->assertSee('invitation_template_id', false)
         ->assertSee((string) $card->id);
 
-    $create = $this->actingAs($host)
+    $this->actingAs($host)
         ->get(route('events.index', ['new' => 1]))
         ->assertOk()
         ->assertSee('data-preview-templates', false)
-        ->assertSee('Garden Canva Live')
-        ->assertSee(__('My card'));
+        ->assertSee('data-template-source="'.route('events.templates').'"', false)
+        ->assertDontSee('Garden Canva Live');
 
-    $html = $create->getContent();
+    $templates = $this->actingAs($host)
+        ->getJson(route('events.templates', ['q' => 'Garden Canva Live']))
+        ->assertOk()
+        ->assertJsonPath('data.0.name', 'Garden Canva Live')
+        ->assertJsonPath('data.0.host_card', true);
+
     $background = '/storage/card-backgrounds/hosts/'.$host->id.'/live.png';
 
-    expect($html)
-        ->toContain('canva')
-        ->toContain(str_replace('/', '\/', $background));
+    expect($templates->json('data.0.preview.backgroundUrl'))->toBe($background);
 });
 
 test('a saved canva card shows full-bleed on the live guest invitation', function () {

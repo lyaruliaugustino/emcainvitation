@@ -34,6 +34,7 @@ class PledgeController extends Controller
 
         return view('events.pledges', [
             'event' => $event,
+            'pledgeGuests' => $event->guests()->orderBy('name')->get(['id', 'name', 'phone']),
             'billing' => [
                 'prices' => [
                     MessagePurpose::Pledge->value => collect(MessageChannel::cases())

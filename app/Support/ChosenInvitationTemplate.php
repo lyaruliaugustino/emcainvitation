@@ -74,7 +74,14 @@ final class ChosenInvitationTemplate
             return null;
         }
 
-        $template = InvitationTemplate::query()->catalog()->find($templateId);
+        $user = auth()->user();
+        $template = InvitationTemplate::query()
+            ->when(
+                $user instanceof User && ! $user->isSuperAdmin(),
+                fn ($query) => $query->visibleToHost($user),
+                fn ($query) => $query->catalog(),
+            )
+            ->find($templateId);
 
         return $template instanceof InvitationTemplate ? $template : null;
     }

@@ -91,7 +91,7 @@ test('analytics aggregates include rates and attending seats', function () {
         ->and($chart['capacity']['percent'])->toBe(4);
 
     $this->actingAs($host)
-        ->get(route('events.analytics', $event))
+        ->get(route('events.show', $event))
         ->assertOk()
         ->assertSee(__('Guest replies'))
         ->assertSee(__('Door check-in'))
@@ -99,12 +99,14 @@ test('analytics aggregates include rates and attending seats', function () {
         ->assertSee(__('Guest funnel'))
         ->assertSee(__('Open rate'))
         ->assertSee(__('Meal replies'))
+        ->assertSee('data-emca-chart="meals"', false)
+        ->assertSee('Fish')
+        ->assertSee('Chicken')
         ->assertDontSee(__('VIP'))
         ->assertSee('data-emca-chart="capacity"', false)
         ->assertSee('data-emca-style="compact"', false)
         ->assertSee('5 / 120', false)
         ->assertDontSee(__('Breakdown'))
-        ->assertDontSee(__('Attending seats'))
         ->assertSee('67%')
         ->assertSee('50%');
 });

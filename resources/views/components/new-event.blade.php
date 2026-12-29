@@ -13,5 +13,5 @@
 @if ($variant === 'primary')
     <button type="button" data-bs-toggle="modal" data-bs-target="#createEventModal" {{ $attributes->merge(['class' => $class]) }}>{{ $slot }}</button>
 @else
-    <a href="javascript:void(0);" role="button" data-bs-toggle="modal" data-bs-target="#createEventModal" {{ $attributes->merge(['class' => $class]) }}>{{ $slot }}</a>
+    <a href="{{ route('events.index', ['new' => 1]) }}" role="button" data-bs-toggle="modal" data-bs-target="#createEventModal" {{ $attributes->merge(['class' => $class]) }}>{{ $slot }}</a>
 @endif

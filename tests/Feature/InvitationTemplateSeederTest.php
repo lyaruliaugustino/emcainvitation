@@ -92,7 +92,7 @@ test('photo cards lead the host template library', function () {
     $this->actingAs($host)
         ->get(route('template-library.index', ['category' => 'wedding']))
         ->assertOk()
-        ->assertSeeInOrder(['Amina & Juma', 'Wedding - Couple Arch', 'Wedding - Acacia'], false);
+        ->assertSeeInOrder(['Wedding - Autumn Border', 'Wedding - Acacia'], false);
 });
 
 test('the admin can view all starter templates within a category', function () {

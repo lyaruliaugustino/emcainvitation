@@ -62,7 +62,7 @@ test('a host browses templates inside the panel and can filter them by category'
         ->get(route('template-library.index', ['category' => 'wedding']))
         ->assertOk()
         ->assertViewHas('activeCategory', fn (?EventCategory $category): bool => $category?->slug === 'wedding')
-        ->assertViewHas('templates', fn ($templates): bool => $templates->pluck('name')->all() === ['Harusi Gold']);
+        ->assertViewHas('templates', fn ($templates): bool => $templates->getCollection()->pluck('name')->all() === ['Harusi Gold']);
 });
 
 test('a host can search the template library by name', function () {
@@ -76,7 +76,7 @@ test('a host can search the template library by name', function () {
         ->assertOk()
         ->assertSee('Harusi Gold')
         ->assertDontSee(__('Design in Canva'))
-        ->assertViewHas('templates', fn ($templates): bool => $templates->pluck('name')->all() === ['Harusi Gold']);
+        ->assertViewHas('templates', fn ($templates): bool => $templates->getCollection()->pluck('name')->all() === ['Harusi Gold']);
 });
 
 test('guests must sign in to browse the panel template library', function () {
@@ -141,7 +141,7 @@ test('a host sees charts built from their own guests and replies', function () {
 
 test('the template library shows six cards and keeps the rest behind view more', function () {
     foreach (range(1, 8) as $number) {
-        InvitationTemplate::factory()->create(['name' => 'Card 0'.$number]);
+        InvitationTemplate::factory()->create(['name' => 'Card 0'.$number, 'category' => 'wedding']);
     }
 
     $this->actingAs(User::factory()->create())
@@ -149,4 +149,18 @@ test('the template library shows six cards and keeps the rest behind view more',
         ->assertOk()
         ->assertSee(__('View more'))
         ->assertSeeInOrder(['Card 06', 'data-fold-item hidden', 'Card 07'], false);
+});
+
+test('the template library paginates a long catalog', function () {
+    foreach (range(1, 25) as $number) {
+        InvitationTemplate::factory()->create(['name' => 'Paged Card '.$number, 'category' => 'wedding']);
+    }
+
+    $host = User::factory()->create();
+
+    $this->actingAs($host)
+        ->get(route('template-library.index', ['category' => 'wedding']))
+        ->assertOk()
+        ->assertSee('pagination', false)
+        ->assertViewHas('templates', fn ($templates): bool => $templates->count() === 24 && $templates->total() === 25);
 });

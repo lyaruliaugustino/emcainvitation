@@ -13,11 +13,18 @@ test('a lead creates a draft with a free template and cannot publish it', functi
     $lead = User::factory()->create(['role' => UserRole::Lead]);
 
     $this->actingAs($lead)
-        ->get(route('events.index'))
+        ->get(route('events.index', ['new' => 1]))
         ->assertOk()
-        ->assertSee(__('For hosts'))
+        ->assertSee('data-template-source="'.route('events.templates').'"', false)
         ->assertSee(__('Publishing and the public list open after you become a host.'))
         ->assertDontSee('id="create-event-is_public"', false);
+
+    $this->actingAs($lead)
+        ->getJson(route('events.templates', ['q' => 'Harusi Gold']))
+        ->assertOk()
+        ->assertJsonPath('data.0.name', 'Harusi Gold')
+        ->assertJsonPath('data.0.host_only', true)
+        ->assertJsonPath('data.0.disabled', true);
 
     $details = [
         'title' => 'Mahafali ya Neema',
@@ -107,6 +114,7 @@ test('a lead cannot add an eleventh guest', function () {
     $this->actingAs($lead)
         ->get(route('events.show', $event))
         ->assertOk()
-        ->assertSee(__('Open guests'))
+        ->assertSee(route('events.guests.index', $event), false)
+        ->assertSee('id="analytics"', false)
         ->assertDontSee(__('Add a guest'));
 });

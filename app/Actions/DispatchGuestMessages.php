@@ -214,7 +214,7 @@ class DispatchGuestMessages
             $query->whereIn('id', $memberIds);
         }
 
-        return match ($purpose) {
+        $guests = match ($purpose) {
             MessagePurpose::Invitation => $query->whereNull('sent_at')->whereNotNull('card_issued_at')->get(),
             MessagePurpose::Reminder => $query
                 ->where('rsvp_status', RsvpStatus::Pending)
@@ -249,6 +249,10 @@ class DispatchGuestMessages
                 ->get(),
             MessagePurpose::Trial => new Collection,
         };
+
+        $guests->each(fn (Guest $guest) => $guest->setRelation('event', $event));
+
+        return $guests;
     }
 
     private function body(Event $event, Guest $guest, MessagePurpose $purpose): string

@@ -25,9 +25,12 @@ test('door messages and settings live on their own workspace pages', function ()
     $this->actingAs($host)
         ->get(route('events.show', $event))
         ->assertOk()
-        ->assertSee(__('Open door'))
-        ->assertSee(__('Open messages'))
-        ->assertSee(__('Open settings'))
+        ->assertSee(route('events.door', $event), false)
+        ->assertSee(route('events.messages.index', $event), false)
+        ->assertSee(route('events.settings', $event), false)
+        ->assertDontSee(__('Open door'))
+        ->assertDontSee(__('Open messages'))
+        ->assertDontSee(__('Open settings'))
         ->assertDontSee('data-door-card', false)
         ->assertDontSee('name="purpose"', false);
 
@@ -40,7 +43,7 @@ test('door messages and settings live on their own workspace pages', function ()
     $this->actingAs($other)->get(route('events.settings', $event))->assertNotFound();
 });
 
-test('workspace module pages show a back to overview button', function () {
+test('workspace module pages keep the event rail and omit a back to overview button', function () {
     $host = User::factory()->create();
     $event = Event::factory()->for($host)->create([
         'enabled_modules' => [
@@ -60,7 +63,6 @@ test('workspace module pages show a back to overview button', function () {
         'events.door',
         'events.messages.index',
         'events.settings',
-        'events.analytics',
         'events.committees.index',
         'events.billing',
         'events.pledges.index',
@@ -72,8 +74,8 @@ test('workspace module pages show a back to overview button', function () {
         $this->actingAs($host)
             ->get(route($routeName, $event))
             ->assertOk()
-            ->assertSee(__('Back to overview'))
-            ->assertSee('fi-rr-arrow-small-left', false)
+            ->assertDontSee(__('Back to overview'))
+            ->assertSee('data-emca-event-link="overview"', false)
             ->assertSee(route('events.show', $event), false);
     }
 });
@@ -97,13 +99,17 @@ test('event overview is a hub without records or module forms', function () {
         ->get(route('events.show', $event))
         ->assertOk()
         ->assertSee('id="overview"', false)
-        ->assertSee(__('Open guests'))
-        ->assertSee(__('Open analytics'))
-        ->assertSee(__('Open package'))
-        ->assertSee(__('Open pledges'))
-        ->assertSee(__('Open budget'))
-        ->assertSee(__('Open tasks'))
-        ->assertSee(__('Open vendors'))
+        ->assertSee('id="analytics"', false)
+        ->assertDontSee(__('Open analytics'))
+        ->assertDontSee(__('Open package'))
+        ->assertDontSee(__('Open pledges'))
+        ->assertDontSee(__('Open budget'))
+        ->assertDontSee(__('Open tasks'))
+        ->assertDontSee(__('Open vendors'))
+        ->assertSee(route('events.pledges.index', $event), false)
+        ->assertSee(route('events.budget.index', $event), false)
+        ->assertSee(route('events.tasks.index', $event), false)
+        ->assertSee(route('events.vendors.index', $event), false)
         ->assertDontSee('id="records"', false)
         ->assertDontSee('id="pledges"', false)
         ->assertDontSee('id="billing"', false)
@@ -131,10 +137,14 @@ test('pledges budget tasks and vendors live on their own workspace pages', funct
     $this->actingAs($host)
         ->get(route('events.show', $event))
         ->assertOk()
-        ->assertSee(__('Open pledges'))
-        ->assertSee(__('Open budget'))
-        ->assertSee(__('Open tasks'))
-        ->assertSee(__('Open vendors'))
+        ->assertSee(route('events.pledges.index', $event), false)
+        ->assertSee(route('events.budget.index', $event), false)
+        ->assertSee(route('events.tasks.index', $event), false)
+        ->assertSee(route('events.vendors.index', $event), false)
+        ->assertDontSee(__('Open pledges'))
+        ->assertDontSee(__('Open budget'))
+        ->assertDontSee(__('Open tasks'))
+        ->assertDontSee(__('Open vendors'))
         ->assertDontSee('id="pledges"', false)
         ->assertDontSee('id="budget"', false)
         ->assertDontSee('id="tasks"', false)
@@ -151,7 +161,7 @@ test('pledges budget tasks and vendors live on their own workspace pages', funct
     $this->actingAs($other)->get(route('events.vendors.index', $event))->assertNotFound();
 });
 
-test('analytics committees and billing live on their own workspace pages', function () {
+test('analytics lives on overview and committees and billing stay on their own pages', function () {
     $host = User::factory()->create();
     $other = User::factory()->create();
     $event = Event::factory()->for($host)->create([
@@ -169,14 +179,18 @@ test('analytics committees and billing live on their own workspace pages', funct
     $this->actingAs($host)
         ->get(route('events.show', $event))
         ->assertOk()
-        ->assertSee(__('Open analytics'))
-        ->assertSee(__('Open committees'))
-        ->assertSee(__('Open package'))
-        ->assertDontSee('id="analytics"', false)
+        ->assertSee('id="analytics"', false)
+        ->assertSee(route('events.committees.index', $event), false)
+        ->assertDontSee(__('Open committees'))
+        ->assertDontSee(__('Open analytics'))
+        ->assertDontSee(__('Open package'))
         ->assertDontSee('id="committees"', false)
-        ->assertDontSee('id="billing"', false);
+        ->assertDontSee('id="billing"', false)
+        ->assertDontSee('data-emca-event-link="analytics"', false);
 
-    $this->actingAs($host)->get(route('events.analytics', $event))->assertOk()->assertSee('id="analytics"', false);
+    $this->actingAs($host)
+        ->get(route('events.analytics', $event))
+        ->assertRedirect(route('events.show', $event));
     $this->actingAs($host)->get(route('events.committees.index', $event))->assertOk()->assertSee('id="committees"', false);
     $this->actingAs($host)->get(route('events.billing', $event))->assertOk()->assertSee('id="billing"', false);
 
@@ -189,13 +203,14 @@ test('guests live on their own workspace page and another host cannot open it', 
     $host = User::factory()->create();
     $other = User::factory()->create();
     $event = Event::factory()->for($host)->create();
-    Guest::factory()->for($event)->create(['name' => 'Asha on list']);
+    Guest::factory()->for($event)->create(['name' => 'Asha on list', 'phone' => '0712345678']);
 
     $this->actingAs($host)
         ->get(route('events.show', $event))
         ->assertOk()
         ->assertSee(route('events.guests.index', $event), false)
-        ->assertSee(__('Open guests'))
+        ->assertSee('id="analytics"', false)
+        ->assertDontSee(__('Open guests'))
         ->assertDontSee('name="party_size"', false);
 
     $this->actingAs($host)
@@ -206,6 +221,7 @@ test('guests live on their own workspace page and another host cannot open it', 
         ->assertSee(__('Import a CSV'))
         ->assertSee(__('Add guest'))
         ->assertSee(__('Import CSV'))
+        ->assertSee('https://wa.me/', false)
         ->assertDontSee(__('Show guests'));
 
     $this->actingAs($other)

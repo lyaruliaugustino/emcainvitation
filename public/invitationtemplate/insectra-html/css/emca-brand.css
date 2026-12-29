@@ -10,6 +10,20 @@
 
 html {
   font-size: 93.75%;
+  /* Full pages scroll without the window bar. Inner boxes keep their own bars. */
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+body,
+body * {
+  scrollbar-width: auto;
 }
 
 :root {

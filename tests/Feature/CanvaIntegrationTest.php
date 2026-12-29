@@ -222,7 +222,9 @@ test('returning from canva saves the artwork on the event', function () {
         ->get(route('canva.returned', ['next' => $next]))
         ->assertOk()
         ->assertSee(__('Continue in Emca'))
-        ->assertSee($next, false);
+        ->assertSee($next, false)
+        ->assertSee('emca-progress', false)
+        ->assertSee('emca-ajax.css', false);
 });
 
 test('the event design page offers an active open canva link', function () {

@@ -29,6 +29,9 @@
         toast: true,
         position: 'bottom-start',
         showConfirmButton: false,
+        showCloseButton: true,
+        closeButtonHtml: '&times;',
+        closeButtonAriaLabel: label('close', 'Close'),
         timer: 5200,
         timerProgressBar: true,
         showClass: {
@@ -149,4 +152,65 @@
     }
 
     document.addEventListener('emca:page-load', showFlashMessages);
+
+    const confirmSource = (form, submitter) => {
+        if (form.dataset.emcaConfirm) {
+            return form;
+        }
+
+        if (submitter instanceof HTMLElement && submitter.dataset.emcaConfirm) {
+            return submitter;
+        }
+
+        return null;
+    };
+
+    const submitterFor = (form, submitter) => {
+        if (!(submitter instanceof HTMLElement)) {
+            return undefined;
+        }
+
+        if (form.contains(submitter) || submitter.getAttribute('form') === form.id) {
+            return submitter;
+        }
+
+        return undefined;
+    };
+
+    if (! window.emcaConfirmSubmitBound) {
+        window.emcaConfirmSubmitBound = true;
+
+        document.addEventListener('submit', (event) => {
+            const form = event.target;
+
+            if (! (form instanceof HTMLFormElement) || form.dataset.emcaConfirmed === '1') {
+                return;
+            }
+
+            const source = confirmSource(form, event.submitter);
+
+            if (! source) {
+                return;
+            }
+
+            event.preventDefault();
+
+            const submitter = submitterFor(form, event.submitter);
+
+            window.emcaConfirm({
+                title: source.dataset.emcaConfirmTitle || undefined,
+                text: source.dataset.emcaConfirm,
+                confirmButtonText: source.dataset.emcaConfirmOk || undefined,
+                cancelButtonText: source.dataset.emcaConfirmCancel || undefined,
+            }).then((confirmed) => {
+                if (! confirmed) {
+                    return;
+                }
+
+                form.dataset.emcaConfirmed = '1';
+                form.requestSubmit(submitter);
+                delete form.dataset.emcaConfirmed;
+            });
+        });
+    }
 })();

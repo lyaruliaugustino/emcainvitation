@@ -33,25 +33,33 @@
                             <div class="border rounded p-2 mb-2">
                                 <label class="form-label mb-1" for="door-crew-link-{{ $member->id }}">{{ $member->name }}</label>
                                 <input id="door-crew-link-{{ $member->id }}" class="form-control form-control-sm mb-2 emca-share-link" value="{{ $doorUrl }}" readonly>
-                                <div class="d-flex flex-wrap gap-2">
-                                    <button type="button" class="btn btn-sm btn-light" data-copy="{{ $doorUrl }}" data-copied="{{ __('Copied') }}">{{ __('Copy door link') }}</button>
+                                <x-overflow-menu>
+                                    <li>
+                                        <button type="button" class="dropdown-item" data-copy="{{ $doorUrl }}" data-copied="{{ __('Copied') }}">{{ __('Copy door link') }}</button>
+                                    </li>
                                     @if ($member->doorWhatsAppUrl())
-                                        <a class="btn btn-sm btn-light" href="{{ $member->doorWhatsAppUrl() }}" target="_blank" rel="noopener">{{ __('WhatsApp door link') }}</a>
+                                        <li>
+                                            <a class="dropdown-item" href="{{ $member->doorWhatsAppUrl() }}" target="_blank" rel="noopener">{{ __('WhatsApp door link') }}</a>
+                                        </li>
                                     @endif
-                                    <form method="POST" action="{{ route('events.committees.door.rotate', [$event, $doorCommittee]) }}">
-                                        @csrf
-                                        <input type="hidden" name="guest_id" value="{{ $member->id }}">
-                                        <input type="hidden" name="return" value="door">
-                                        <button class="btn btn-sm btn-outline-secondary" type="submit" data-emca-confirm="{{ __('Renew this door link? The old link will stop working.') }}">{{ __('Renew door link') }}</button>
-                                    </form>
-                                    <form method="POST" action="{{ route('events.committees.door.close', [$event, $doorCommittee]) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <input type="hidden" name="guest_id" value="{{ $member->id }}">
-                                        <input type="hidden" name="return" value="door">
-                                        <button class="btn btn-sm btn-outline-danger" type="submit">{{ __('Revoke') }}</button>
-                                    </form>
-                                </div>
+                                    <li>
+                                        <form method="POST" action="{{ route('events.committees.door.rotate', [$event, $doorCommittee]) }}" data-emca-confirm="{{ __('Renew this door link? The old link will stop working.') }}">
+                                            @csrf
+                                            <input type="hidden" name="guest_id" value="{{ $member->id }}">
+                                            <input type="hidden" name="return" value="door">
+                                            <button class="dropdown-item" type="submit">{{ __('Renew door link') }}</button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form method="POST" action="{{ route('events.committees.door.close', [$event, $doorCommittee]) }}" data-emca-confirm="{{ __('Revoke this door link?') }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <input type="hidden" name="guest_id" value="{{ $member->id }}">
+                                            <input type="hidden" name="return" value="door">
+                                            <button class="dropdown-item text-danger" type="submit">{{ __('Revoke') }}</button>
+                                        </form>
+                                    </li>
+                                </x-overflow-menu>
                             </div>
                         @endif
                     @endforeach

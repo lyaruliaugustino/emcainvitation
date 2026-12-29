@@ -35,9 +35,13 @@
                 <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#guest-add-modal">
                     <i class="fi fi-rr-user-add me-1" aria-hidden="true"></i>{{ __('Add guest') }}
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#guest-import-modal">
-                    <i class="fi fi-rr-file-import me-1" aria-hidden="true"></i>{{ __('Import CSV') }}
-                </button>
+                <x-overflow-menu>
+                    <li>
+                        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#guest-import-modal">
+                            <i class="fi fi-rr-file-import me-2" aria-hidden="true"></i>{{ __('Import CSV') }}
+                        </button>
+                    </li>
+                </x-overflow-menu>
             </div>
         </div>
         <div class="px-3 py-3 border-bottom">
@@ -62,7 +66,7 @@
         </div>
 
         <div class="table-responsive emca-data-panel" data-simplebar>
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 emca-guest-table">
                 <thead>
                     <tr>
                         <th>{{ __('Guest') }}</th>
@@ -157,14 +161,20 @@
                 <p class="mb-0 text-body">{{ __('Share this link so people can add themselves (and an optional pledge).') }}</p>
                 <code class="d-block mt-2 text-break" data-registration-url>{{ $event->registrationUrl() }}</code>
             </div>
-            <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-outline-secondary" data-copy-registration-url data-copied="{{ __('Link copied') }}"><i class="fi fi-rr-copy me-1" aria-hidden="true"></i>{{ __('Copy link') }}</button>
-                <a class="btn btn-outline-primary" href="{{ $event->registrationUrl() }}" target="_blank" rel="noopener"><i class="fi fi-rr-eye me-1" aria-hidden="true"></i>{{ __('Open form') }}</a>
-                <form method="POST" action="{{ route('events.registration.rotate', $event) }}" data-emca-confirm="{{ __('Create a new signup link? The old link will stop working.') }}">
-                    @csrf
-                    <button type="submit" class="btn btn-light"><i class="fi fi-rr-rotate-right me-1" aria-hidden="true"></i>{{ __('New link') }}</button>
-                </form>
-            </div>
+            <x-overflow-menu>
+                <li>
+                    <button type="button" class="dropdown-item" data-copy-registration-url data-copied="{{ __('Link copied') }}">{{ __('Copy link') }}</button>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="{{ $event->registrationUrl() }}" target="_blank" rel="noopener">{{ __('Open form') }}</a>
+                </li>
+                <li>
+                    <form method="POST" action="{{ route('events.registration.rotate', $event) }}" data-emca-confirm="{{ __('Create a new signup link? The old link will stop working.') }}">
+                        @csrf
+                        <button type="submit" class="dropdown-item">{{ __('New link') }}</button>
+                    </form>
+                </li>
+            </x-overflow-menu>
         </div>
     </div>
 </section>

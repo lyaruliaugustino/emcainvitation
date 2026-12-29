@@ -6,12 +6,11 @@
     <span class="text-body-secondary">{{ $event->type->label() }} · {{ $event->status->label() }}</span>
 @endsection
 
-@section('actions')
-    <x-event-back :href="route('events.show', $event)" :hint="__('Back to :title', ['title' => $event->title])" />
-    @unless (auth()->user()->isLead())
+@unless (auth()->user()->isLead())
+    @section('actions')
         <x-button :href="route('wallet.index')" variant="secondary">{{ __('Wallet') }}</x-button>
-    @endunless
-@endsection
+    @endsection
+@endunless
 
 @section('content')
     @include('events.partials.workspace-billing')

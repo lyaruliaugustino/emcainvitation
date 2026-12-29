@@ -12,7 +12,6 @@
         :label="$purpose === \App\MessagePurpose::Pledge ? __('Back to pledges') : __('Back to messages')"
         :hint="__('Back to :title', ['title' => $event->title])"
     />
-    <x-event-back :href="route('events.show', $event)" :hint="__('Back to :title', ['title' => $event->title])" />
 @endsection
 
 @php

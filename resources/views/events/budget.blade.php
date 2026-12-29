@@ -6,12 +6,11 @@
     <span class="text-body-secondary">{{ $event->type->label() }} · {{ $event->status->label() }}</span>
 @endsection
 
-@section('actions')
-    <x-event-back :href="route('events.show', $event)" :hint="__('Back to :title', ['title' => $event->title])" />
-    @if ($event->moduleEnabled('committees'))
+@if ($event->moduleEnabled('committees'))
+    @section('actions')
         <x-button :href="route('events.committees.index', $event)" variant="secondary">{{ __('Committees') }}</x-button>
-    @endif
-@endsection
+    @endsection
+@endif
 
 @section('content')
     @include('events.partials.workspace-budget')

@@ -31,10 +31,10 @@ class EventCommitteeController extends Controller
         $this->requireEventModule($event, 'committees');
 
         $event->load([
-            'committees.leader',
-            'committees.guests',
-            'committees.children.leader',
-            'committees.children.guests',
+            'committees.leader.event:id,title',
+            'committees.guests.event:id,title',
+            'committees.children.leader.event:id,title',
+            'committees.children.guests.event:id,title',
             'committeeMeetings' => fn ($query) => $query->with(['committee', 'attendees'])->latest('held_at')->limit(20),
         ]);
 
@@ -51,6 +51,7 @@ class EventCommitteeController extends Controller
             'editCommittee' => $this->resolveEditCommittee($request, $event),
             'openCommitteeModal' => $this->resolveOpenModal($request, $event),
             'editMeeting' => $this->resolveEditMeeting($request, $event),
+            'viewMeeting' => $this->resolveViewMeeting($request, $event),
         ]);
     }
 
@@ -420,6 +421,24 @@ class EventCommitteeController extends Controller
             ->first();
     }
 
+    private function resolveViewMeeting(Request $request, Event $event): ?CommitteeMeeting
+    {
+        if ($request->filled('meeting') || $request->filled('edit')) {
+            return null;
+        }
+
+        $viewKey = $request->string('view')->toString();
+
+        if ($viewKey === '') {
+            return null;
+        }
+
+        return $event->committeeMeetings()
+            ->with(['committee', 'attendees'])
+            ->where('public_id', $viewKey)
+            ->first();
+    }
+
     private function resolveOpenModal(Request $request, Event $event): ?string
     {
         if ($request->filled('edit')) {
@@ -428,6 +447,10 @@ class EventCommitteeController extends Controller
 
         if ($request->filled('meeting')) {
             return 'meeting-edit';
+        }
+
+        if ($request->filled('view')) {
+            return 'meeting-view';
         }
 
         $modal = $request->string('modal')->toString();

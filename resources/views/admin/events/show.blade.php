@@ -172,7 +172,7 @@
                         <ul class="list-unstyled d-grid gap-1 mb-0 text-sm">
                             @foreach (\App\MessagePurpose::cases() as $purposeCase)
                                 @continue(! $purposeCase->isEventMessage())
-                                <li class="d-flex justify-content-between"><span>{{ $purposeCase->label() }}</span><span class="text-body">{{ __(':count left', ['count' => number_format($event->packageAllowanceLeft($purposeCase))]) }}</span></li>
+                                <li class="d-flex justify-content-between"><span>{{ $purposeCase->label() }}</span><span class="text-body">{{ __(':count left', ['count' => number_format($allowances[$purposeCase->value] ?? 0)]) }}</span></li>
                             @endforeach
                         </ul>
                     @else

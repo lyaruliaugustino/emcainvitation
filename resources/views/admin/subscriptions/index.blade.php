@@ -15,36 +15,21 @@
 @endsection
 
 @section('content')
-    <div class="row">
-        <div class="col-6 col-md-4">
-            <div class="card emca-kpi h-100">
-                <div class="card-body">
-                    <span class="d-block text-body text-sm">{{ __('Active hosts') }}</span>
-                    <strong class="d-block fs-5 text-dark text-truncate">{{ number_format($activeHosts) }}</strong>
-                </div>
-            </div>
+    <div class="row mb-4">
+        <div class="col-sm-6 col-md-4">
+            <x-dashboard-stat icon="fi-sr-users" tone="dark" :value="number_format($activeHosts)" :label="__('Active hosts')" />
         </div>
-        <div class="col-6 col-md-4">
-            <div class="card emca-kpi h-100">
-                <div class="card-body">
-                    <span class="d-block text-body text-sm">{{ __('Hosts without a subscription') }}</span>
-                    <strong class="d-block fs-5 text-dark text-truncate">{{ number_format($inactiveHosts) }}</strong>
-                </div>
-            </div>
+        <div class="col-sm-6 col-md-4">
+            <x-dashboard-stat icon="fi-sr-user-minus" tone="soft" :value="number_format($inactiveHosts)" :label="__('Hosts without a subscription')" />
         </div>
-        <div class="col-6 col-md-4">
-            <div class="card emca-hero-card h-100">
-                <div class="card-body">
-                    <span class="emca-card-label">{{ __('Collected this month') }}</span>
-                    <strong class="d-block fs-3 fw-bold text-truncate">TZS {{ number_format($collectedThisMonth) }}</strong>
-                </div>
-            </div>
+        <div class="col-sm-6 col-md-4">
+            <x-dashboard-stat icon="fi-sr-coins" tone="deep" prefix="TZS" :value="number_format($collectedThisMonth)" :label="__('Collected this month')" />
         </div>
     </div>
 
     <div class="row">
         <div class="col-xl-7">
-            <form method="POST" action="{{ route('admin.subscriptions.update') }}" class="card">
+            <form method="POST" action="{{ route('admin.subscriptions.update') }}" class="card h-100">
                 @csrf
                 @method('PUT')
                 <div class="card-header">
@@ -94,7 +79,7 @@
             </form>
         </div>
         <div class="col-xl-5">
-            <div class="card">
+            <div class="card h-100">
                 <div class="card-header">
                     <h6 class="card-title mb-0">{{ __('Latest subscriptions') }}</h6>
                 </div>

@@ -7,7 +7,7 @@
         : null;
     $openPledgeAdd = request('modal') === 'add' && $editPledge === null;
     $openPledgeEdit = $editPledge !== null;
-    $pledgeGuests = $event->guests()->orderBy('name')->get(['id', 'name', 'phone']);
+    $pledgeGuests = $pledgeGuests ?? $event->guests()->orderBy('name')->get(['id', 'name', 'phone']);
     $payAccounts = old('contribution_pay_accounts', $event->contribution_pay_accounts ?? []);
     $payLabels = \App\Support\EventContributionAccounts::labels();
 @endphp
@@ -83,9 +83,6 @@
                                     @endif
                                 </span>
                                 <div class="d-flex flex-wrap align-items-center gap-2">
-                                    <a class="btn btn-sm btn-light" href="{{ route('events.pledges.index', ['event' => $event, 'edit' => $pledge->getRouteKey()]) }}">
-                                        <i class="fi fi-rr-edit me-1" aria-hidden="true"></i>{{ __('Edit') }}
-                                    </a>
                                     <form method="POST" action="{{ route('events.pledges.update', [$event, $pledge]) }}">
                                         @csrf
                                         @method('PATCH')
@@ -95,11 +92,18 @@
                                             @endforeach
                                         </select>
                                     </form>
-                                    <form method="POST" action="{{ route('events.pledges.destroy', [$event, $pledge]) }}" data-emca-confirm="{{ __('Remove this pledge?') }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger" type="submit"><i class="fi fi-rr-trash me-1" aria-hidden="true"></i>{{ __('Remove') }}</button>
-                                    </form>
+                                    <x-overflow-menu>
+                                        <li>
+                                            <a class="dropdown-item" href="{{ route('events.pledges.index', ['event' => $event, 'edit' => $pledge->getRouteKey()]) }}">{{ __('Edit') }}</a>
+                                        </li>
+                                        <li>
+                                            <form method="POST" action="{{ route('events.pledges.destroy', [$event, $pledge]) }}" data-emca-confirm="{{ __('Remove this pledge?') }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="dropdown-item text-danger" type="submit">{{ __('Remove') }}</button>
+                                            </form>
+                                        </li>
+                                    </x-overflow-menu>
                                 </div>
                             </div>
                         </div>

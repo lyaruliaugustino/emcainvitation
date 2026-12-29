@@ -20,10 +20,11 @@ class ContactController extends Controller
             'contacts' => $request->user()->contacts()->orderBy('id')->simplePaginate(6),
             'events' => $request->user()->events()
                 ->with([
-                    'guests' => fn ($query) => $query->orderBy('name'),
+                    'guests' => fn ($query) => $query->orderBy('name')->select(['id', 'event_id', 'name', 'phone']),
                     'committees' => fn ($query) => $query
                         ->whereNull('parent_id')
-                        ->with(['guests' => fn ($guests) => $guests->orderBy('name')]),
+                        ->select(['id', 'event_id', 'parent_id'])
+                        ->with(['guests' => fn ($guests) => $guests->orderBy('name')->select(['guests.id', 'guests.name'])]),
                 ])
                 ->latest('event_date')
                 ->latest('id')

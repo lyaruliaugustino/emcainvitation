@@ -1,21 +1,5 @@
 @php
     $eventsOpen = request()->routeIs('events.*', 'events.guests.*', 'check-ins.*');
-    $menuEvent = request()->route('event');
-    $menuEvent = $menuEvent instanceof \App\Models\Event ? $menuEvent : null;
-    $eventSections = $menuEvent ? array_values(array_filter([
-        ['label' => __('Edit invitation'), 'icon' => 'fi-rr-palette', 'href' => route('events.design.edit', $menuEvent), 'link' => 'design', 'active' => request()->routeIs('events.design.*', 'events.edit')],
-        $menuEvent->moduleEnabled('check_in') ? ['label' => __('Door'), 'icon' => 'fi-rr-qrcode', 'href' => route('events.door', $menuEvent), 'link' => 'check-in', 'section' => 'check-in', 'active' => request()->routeIs('events.door')] : null,
-        ['label' => __('Guests'), 'icon' => 'fi-rr-users', 'href' => route('events.guests.index', $menuEvent), 'link' => 'guests', 'section' => 'guests', 'active' => request()->routeIs('events.guests.*')],
-        ['label' => __('Analytics'), 'icon' => 'fi-rr-chart-histogram', 'href' => route('events.analytics', $menuEvent), 'link' => 'analytics', 'section' => 'analytics', 'active' => request()->routeIs('events.analytics')],
-        $menuEvent->moduleEnabled('committees') ? ['label' => __('Committees'), 'icon' => 'fi-rr-users-alt', 'href' => route('events.committees.index', $menuEvent), 'link' => 'committees', 'section' => 'committees', 'active' => request()->routeIs('events.committees.*')] : null,
-        ['label' => __('Package and wallet'), 'icon' => 'fi-rr-wallet', 'href' => route('events.billing', $menuEvent), 'link' => 'billing', 'section' => 'billing', 'active' => request()->routeIs('events.billing', 'events.package.*')],
-        $menuEvent->moduleEnabled('messages') ? ['label' => __('Messages'), 'icon' => 'fi-rr-paper-plane', 'href' => route('events.messages.index', $menuEvent), 'link' => 'messages', 'section' => 'messages', 'active' => request()->routeIs('events.messages.*', 'events.invitations.*', 'events.reminders.*', 'events.thanks.*', 'events.reminder.*')] : null,
-        ['label' => __('Settings'), 'icon' => 'fi-rr-settings', 'href' => route('events.settings', $menuEvent), 'link' => 'settings', 'section' => 'settings', 'active' => request()->routeIs('events.settings', 'events.status.*')],
-        $menuEvent->moduleEnabled('pledges') ? ['label' => __('Pledges'), 'icon' => 'fi-rr-hand-holding-heart', 'href' => route('events.pledges.index', $menuEvent), 'link' => 'pledges', 'section' => 'pledges', 'active' => request()->routeIs('events.pledges.*')] : null,
-        $menuEvent->moduleEnabled('budget') ? ['label' => __('Budget'), 'icon' => 'fi-rr-calculator', 'href' => route('events.budget.index', $menuEvent), 'link' => 'budget', 'section' => 'budget', 'active' => request()->routeIs('events.budget.*', 'events.budget-items.*')] : null,
-        $menuEvent->moduleEnabled('tasks') ? ['label' => __('Tasks'), 'icon' => 'fi-rr-checkbox', 'href' => route('events.tasks.index', $menuEvent), 'link' => 'tasks', 'section' => 'tasks', 'active' => request()->routeIs('events.tasks.*')] : null,
-        $menuEvent->moduleEnabled('vendors') ? ['label' => __('Vendors'), 'icon' => 'fi-rr-shop', 'href' => route('events.vendors.index', $menuEvent), 'link' => 'vendors', 'section' => 'vendors', 'active' => request()->routeIs('events.vendors.*')] : null,
-    ])) : [];
 @endphp
 
 <ul class="menubar" data-emca-sync="menu">
@@ -63,10 +47,10 @@
                     ['label' => __('SMS & security'), 'icon' => 'fi-rr-settings', 'route' => 'admin.settings.edit', 'active' => 'admin.settings.*'],
                 ],
                 __('Public website') => [
-                    ['label' => __('Home'), 'icon' => 'fi-rr-home', 'route' => 'home', 'external' => true],
-                    ['label' => __('Pricing page'), 'icon' => 'fi-rr-dollar', 'route' => 'pricing', 'external' => true],
-                    ['label' => __('Templates page'), 'icon' => 'fi-rr-picture', 'route' => 'templates.index', 'external' => true],
-                    ['label' => __('Upcoming events'), 'icon' => 'fi-rr-calendar-star', 'route' => 'events.upcoming', 'external' => true],
+                    ['label' => __('Home'), 'icon' => 'fi-rr-home', 'route' => 'home'],
+                    ['label' => __('Pricing page'), 'icon' => 'fi-rr-dollar', 'route' => 'pricing'],
+                    ['label' => __('Templates page'), 'icon' => 'fi-rr-picture', 'route' => 'templates.index'],
+                    ['label' => __('Upcoming events'), 'icon' => 'fi-rr-calendar-star', 'route' => 'events.upcoming'],
                 ],
             ];
 
@@ -123,7 +107,7 @@
                     </li>
                 @else
                     <li class="menu-item">
-                        <a @class(['menu-link', 'active' => $isActiveAdminItem($item)]) href="{{ route($item['route'], $item['params'] ?? []) }}" @if (! empty($item['external'])) target="_blank" rel="noopener" @endif>
+                        <a @class(['menu-link', 'active' => $isActiveAdminItem($item)]) href="{{ route($item['route'], $item['params'] ?? []) }}">
                             <i class="fi {{ $item['icon'] }}"></i>
                             <span class="menu-label">{{ $item['label'] }}</span>
                             @if (! empty($item['badge']))
@@ -162,14 +146,6 @@
                         <span class="menu-label">{{ __('New event') }}</span>
                     </x-new-event>
                 </li>
-                @foreach ($eventSections as $section)
-                    <li class="menu-item">
-                        <a @class(['menu-link', 'active' => $section['active'] ?? false]) href="{{ $section['href'] }}" data-emca-event-link="{{ $section['link'] }}" @if (! empty($section['section'])) data-emca-section="{{ $section['section'] }}" @endif>
-                            <i class="fi {{ $section['icon'] }}"></i>
-                            <span class="menu-label">{{ $section['label'] }}</span>
-                        </a>
-                    </li>
-                @endforeach
             </ul>
         </li>
         <li class="menu-item">

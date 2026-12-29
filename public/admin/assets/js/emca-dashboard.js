@@ -329,6 +329,8 @@
         renderCharts();
     }
 
+    document.addEventListener('emca:page-load', renderCharts);
+
     if (!window.emcaChartsThemeBound) {
         window.emcaChartsThemeBound = true;
 

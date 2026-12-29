@@ -328,6 +328,7 @@
                                 'event' => null,
                                 'wizard' => true,
                                 'packages' => $packages ?? collect(),
+                                'templateSource' => route('events.templates'),
                             ])
 
                             @if ($canPlaceText)
@@ -376,14 +377,20 @@
     </div>
 </div>
 
-@pushOnce('scripts')
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const modal = document.getElementById('createEventModal');
-            const form = modal?.querySelector('form');
+<script>
+        (() => {
+            if (window.emcaCreateEventModal) {
+                return;
+            }
+
+            window.emcaCreateEventModal = true;
+
+            const currentForm = () => document.getElementById('createEventModal')?.querySelector('form');
 
             // Fit, flip and colours of the card frame live in resources/js/live-card-preview.js (shared with Edit invitation).
             const syncTemplateSearch = () => {
+                const form = currentForm();
+
                 if (!form) {
                     return;
                 }
@@ -401,6 +408,7 @@
             };
 
             const refreshPreview = () => {
+                const form = currentForm();
                 syncTemplateSearch();
                 form?.querySelector('[data-organization-host-toggle]')?.dispatchEvent(new Event('change'));
                 form?.dispatchEvent(new Event('input'));
@@ -409,6 +417,8 @@
 
             document.addEventListener('click', (event) => {
                 const trigger = event.target.closest('[data-bs-target="#createEventModal"]');
+                const modal = document.getElementById('createEventModal');
+                const form = currentForm();
 
                 if (!form || !trigger) {
                     return;
@@ -425,10 +435,19 @@
                 queueMicrotask(refreshPreview);
             }, true);
 
-            if (modal?.dataset.emcaOpen === '1' && window.bootstrap?.Modal) {
-                window.bootstrap.Modal.getOrCreateInstance(modal).show();
-                refreshPreview();
+            const openIfRequested = () => {
+                const modal = document.getElementById('createEventModal');
+
+                if (modal?.dataset.emcaOpen === '1' && window.bootstrap?.Modal) {
+                    window.bootstrap.Modal.getOrCreateInstance(modal).show();
+                    refreshPreview();
+                }
+            };
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', openIfRequested);
+            } else {
+                openIfRequested();
             }
-        });
+        })();
     </script>
-@endpushOnce

@@ -29,7 +29,7 @@
         @include('layouts.partials.swal-text')
         @stack('head')
     </head>
-    <body data-emca-layout="marketing" @class([trim($__env->yieldContent('body_class'))])>
+    <body data-emca-layout="marketing" data-emca-swap="all" @class([trim($__env->yieldContent('body_class'))])>
         <div class="page-wrapper">
             <div class="preloader"></div>
 
@@ -49,7 +49,7 @@
                             @unless ($guestFacingPublic)
                                 <div class="nav-outer">
                                     <nav class="nav main-menu">
-                                        <ul class="navigation">
+                                        <ul class="navigation" data-emca-sync="public-menu">
                                             @include('layouts.partials.public-menu')
                                         </ul>
                                     </nav>
@@ -163,7 +163,9 @@
                 @endif
             </div>
 
-            @yield('content')
+            <div data-emca-region="page">
+                @yield('content')
+            </div>
 
             <footer class="main-footer footer-style-one">
                 <div class="outer-box">
@@ -303,7 +305,160 @@
                 });
             });
         </script>
-        @stack('scripts')
+        <div data-emca-region="scripts">
+            @stack('scripts')
+        </div>
         @include('layouts.partials.ajax-script')
+        <script>
+            (() => {
+                const restartSlider = (selector, options) => {
+                    document.querySelectorAll(selector).forEach((element) => {
+                        if (element.swiper) {
+                            element.swiper.destroy(true, true);
+                        }
+
+                        if (window.Swiper) {
+                            new window.Swiper(element, options);
+                        }
+                    });
+                };
+
+                const restartMarketingChrome = () => {
+                    const source = document.querySelector('.main-header .main-menu .navigation');
+                    const mobileNav = document.querySelector('.mobile-menu .navigation');
+                    const stickyNav = document.querySelector('.sticky-header .navigation');
+                    const chromeReady = Boolean(mobileNav && mobileNav.children.length > 0);
+
+                    if (! source || ! mobileNav) {
+                        return;
+                    }
+
+                    mobileNav.innerHTML = source.innerHTML;
+
+                    if (stickyNav) {
+                        stickyNav.innerHTML = source.innerHTML;
+                    }
+
+                    if (chromeReady) {
+                        return;
+                    }
+
+                    document.querySelectorAll('.mobile-menu li.dropdown').forEach((item) => {
+                        if (! item.querySelector('.dropdown-btn')) {
+                            item.insertAdjacentHTML('beforeend', '<div class="dropdown-btn"><i class="fa fa-angle-down"></i></div>');
+                        }
+                    });
+
+                    document.querySelector('.mobile-nav-toggler')?.addEventListener('click', () => {
+                        document.body.classList.add('mobile-menu-visible');
+                    });
+                    document.querySelectorAll('.mobile-menu .menu-backdrop, .mobile-menu .close-btn').forEach((control) => {
+                        control.addEventListener('click', () => {
+                            document.body.classList.remove('mobile-menu-visible');
+                        });
+                    });
+                    document.querySelectorAll('.mobile-menu li.dropdown .dropdown-btn').forEach((button) => {
+                        button.addEventListener('click', () => {
+                            button.previousElementSibling?.classList.toggle('is-open');
+                            button.classList.toggle('active');
+                        });
+                    });
+                };
+
+                const restartMarketingPage = () => {
+                    if (document.body.dataset.emcaLayout !== 'marketing') {
+                        return;
+                    }
+
+                    restartMarketingChrome();
+
+                    document.querySelectorAll('.preloader').forEach((preloader) => {
+                        preloader.style.display = 'none';
+                    });
+
+                    if (window.AOS) {
+                        if (typeof window.AOS.refreshHard === 'function') {
+                            window.AOS.refreshHard();
+                        } else if (typeof window.AOS.refresh === 'function') {
+                            window.AOS.refresh();
+                        } else {
+                            window.AOS.init();
+                        }
+                    }
+
+                    if (window.WOW) {
+                        new window.WOW({ live: true, mobile: false }).init();
+                    }
+
+                    const mobileBrand = window.matchMedia('(max-width: 575px)').matches;
+                    restartSlider('.brand-slider', {
+                        spaceBetween: 0,
+                        speed: mobileBrand ? 0 : 450,
+                        loop: true,
+                        autoplay: {
+                            delay: mobileBrand ? 5000 : 2600,
+                            disableOnInteraction: false,
+                        },
+                        navigation: {
+                            nextEl: '.array-next',
+                            prevEl: '.array-prev',
+                        },
+                        breakpoints: {
+                            1399: { slidesPerView: 6 },
+                            1199: { slidesPerView: 5 },
+                            991: { slidesPerView: 4 },
+                            767: { slidesPerView: 3 },
+                            575: { slidesPerView: 2 },
+                            475: { slidesPerView: 2 },
+                            0: { slidesPerView: 1 },
+                        },
+                    });
+                    restartSlider('.testimonial-one-slider', {
+                        slidesPerView: 1,
+                        spaceBetween: 30,
+                        speed: 500,
+                        loop: true,
+                        autoplay: {
+                            delay: 1500,
+                            disableOnInteraction: true,
+                        },
+                        pagination: {
+                            el: '.testimonial-one-dots',
+                            clickable: true,
+                        },
+                    });
+
+                    if (window.jQuery?.fn?.appear) {
+                        window.jQuery('.count-box').appear(function () {
+                            const box = window.jQuery(this);
+                            const stop = box.find('.count-text').attr('data-stop');
+                            const speed = parseInt(box.find('.count-text').attr('data-speed'), 10);
+
+                            if (box.hasClass('counted')) {
+                                return;
+                            }
+
+                            box.addClass('counted');
+                            window.jQuery({ countNum: box.find('.count-text').text() }).animate({
+                                countNum: stop,
+                            }, {
+                                duration: speed,
+                                easing: 'linear',
+                                step() {
+                                    box.find('.count-text').text(Math.floor(this.countNum));
+                                },
+                                complete() {
+                                    box.find('.count-text').text(this.countNum);
+                                },
+                            });
+                        }, { accY: 0 });
+                    }
+
+                    window.ScrollTrigger?.refresh?.();
+                };
+
+                document.addEventListener('emca:page-load', restartMarketingPage);
+            })();
+        </script>
     </body>
 </html>

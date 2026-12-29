@@ -3,6 +3,14 @@
 <div
     class="mb-3"
     data-template-picker
+    @if (! empty($templateSource))
+        data-template-source="{{ $templateSource }}"
+        data-template-my-card="{{ __('My card') }}"
+        data-template-for-hosts="{{ __('For hosts') }}"
+        data-template-loading="{{ __('Loading templates') }}"
+        data-template-more="{{ __('View more') }}"
+        data-template-error="{{ __('Something went wrong. Please try again.') }}"
+    @endif
     @if ($confirmTemplateChange)
         data-template-change-confirm="{{ __('Switch card? Text positions you moved on the preview will reset to the new card.') }}"
     @endif

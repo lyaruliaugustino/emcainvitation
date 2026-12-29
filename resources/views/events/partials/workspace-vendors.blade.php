@@ -32,9 +32,6 @@
                                     <span class="text-body">{{ __('labels.vendor_categories.'.$vendor->category) }}, {{ $vendor->phone }} @if ($vendor->price) , TZS {{ number_format($vendor->price) }} @endif</span>
                                 </span>
                                 <div class="d-flex flex-wrap align-items-center gap-2">
-                                    <a class="btn btn-sm btn-light" href="{{ route('events.vendors.index', ['event' => $event, 'edit' => $vendor->getRouteKey()]) }}">
-                                        <i class="fi fi-rr-edit me-1" aria-hidden="true"></i>{{ __('Edit') }}
-                                    </a>
                                     <form method="POST" action="{{ route('events.vendors.update', [$event, $vendor]) }}">
                                         @csrf
                                         @method('PATCH')
@@ -44,11 +41,18 @@
                                             @endforeach
                                         </select>
                                     </form>
-                                    <form method="POST" action="{{ route('events.vendors.destroy', [$event, $vendor]) }}" data-emca-confirm="{{ __('Remove this vendor?') }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger" type="submit"><i class="fi fi-rr-trash me-1" aria-hidden="true"></i>{{ __('Remove') }}</button>
-                                    </form>
+                                    <x-overflow-menu>
+                                        <li>
+                                            <a class="dropdown-item" href="{{ route('events.vendors.index', ['event' => $event, 'edit' => $vendor->getRouteKey()]) }}">{{ __('Edit') }}</a>
+                                        </li>
+                                        <li>
+                                            <form method="POST" action="{{ route('events.vendors.destroy', [$event, $vendor]) }}" data-emca-confirm="{{ __('Remove this vendor?') }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="dropdown-item text-danger" type="submit">{{ __('Remove') }}</button>
+                                            </form>
+                                        </li>
+                                    </x-overflow-menu>
                                 </div>
                             </div>
                         </div>

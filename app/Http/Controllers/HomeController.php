@@ -12,7 +12,7 @@ class HomeController extends Controller
     {
         return view('pages.home', [
             'templates' => InvitationTemplate::query()->catalog()->orderedForGallery()->take(6)->get(),
-            'upcomingEvents' => Event::query()->upcoming()->with('template')->take(4)->get(),
+            'upcomingEvents' => Event::query()->upcoming()->take(4)->get(),
         ]);
     }
 }

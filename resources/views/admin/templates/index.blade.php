@@ -111,18 +111,26 @@
                             @if ($template->isHostCard())
                                 <small class="d-block text-body mb-2">{{ __('Sample preview only. Edit to publish into the shared catalog for every host.') }}</small>
                             @endif
-                            <div class="d-flex gap-2">
-                                <a href="{{ route('admin.canva', ['template' => $template->id]) }}" class="btn btn-sm btn-light" data-emca-canva-open>{{ __('Open Canva') }}</a>
-                                <button type="button" class="btn btn-sm btn-light flex-fill" data-bs-toggle="modal" data-bs-target="#templateModal"
-                                    data-emca-action="{{ route('admin.templates.update', $template) }}"
-                                    data-emca-fill="{{ json_encode(['_method' => 'PUT', 'modal_title' => __('Edit :name', ['name' => $template->name]), 'name' => $template->name, 'category' => $template->category?->slug, 'price' => $template->price, 'host_only' => $template->host_only, 'paper' => $template->paper, 'ink' => $template->ink, 'accent' => $template->accent, 'font' => $template->font->value, 'layout' => $template->layout->value, 'default_headline' => $template->default_headline, 'default_message' => $template->default_message, 'remove_background' => false, 'motif' => $template->motif, 'description' => $template->description]) }}">
-                                    <i class="fi fi-rr-edit me-1"></i> {{ $template->isHostCard() ? __('Edit & publish') : __('Edit') }}
-                                </button>
-                                <form method="POST" action="{{ route('admin.templates.destroy', $template) }}" data-emca-confirm="{{ __('Delete :name? Events that use it switch to the default design.', ['name' => $template->name]) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-light text-danger" aria-label="{{ __('Delete') }}"><i class="fi fi-rr-trash"></i></button>
-                                </form>
+                            <div class="d-flex justify-content-end">
+                                <x-overflow-menu>
+                                    <li>
+                                        <a href="{{ route('admin.canva', ['template' => $template->id]) }}" class="dropdown-item" data-emca-canva-open>{{ __('Open Canva') }}</a>
+                                    </li>
+                                    <li>
+                                        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#templateModal"
+                                            data-emca-action="{{ route('admin.templates.update', $template) }}"
+                                            data-emca-fill="{{ json_encode(['_method' => 'PUT', 'modal_title' => __('Edit :name', ['name' => $template->name]), 'name' => $template->name, 'category' => $template->category?->slug, 'price' => $template->price, 'host_only' => $template->host_only, 'paper' => $template->paper, 'ink' => $template->ink, 'accent' => $template->accent, 'font' => $template->font->value, 'layout' => $template->layout->value, 'default_headline' => $template->default_headline, 'default_message' => $template->default_message, 'remove_background' => false, 'motif' => $template->motif, 'description' => $template->description]) }}">
+                                            {{ $template->isHostCard() ? __('Edit & publish') : __('Edit') }}
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <form method="POST" action="{{ route('admin.templates.destroy', $template) }}" data-emca-confirm="{{ __('Delete :name? Events that use it switch to the default design.', ['name' => $template->name]) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="dropdown-item text-danger">{{ __('Delete') }}</button>
+                                        </form>
+                                    </li>
+                                </x-overflow-menu>
                             </div>
                         </div>
                     </div>

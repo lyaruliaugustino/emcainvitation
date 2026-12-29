@@ -157,3 +157,16 @@ test('guest forms accept headcount presets and reject wakwe on non-wedding event
     expect(GuestTicketPresets::showsWakwe($wedding))->toBeTrue()
         ->and(GuestTicketPresets::showsWakwe($birthday))->toBeFalse();
 });
+
+test('the seating print page shows a loading indicator', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->for($host)->create();
+
+    $this->view('events.seating-print', [
+        'event' => $event,
+        'tables' => collect(),
+    ])
+        ->assertSee('emca-progress', false)
+        ->assertSee('emca-ajax.css', false)
+        ->assertSee('data-print-cards', false);
+});

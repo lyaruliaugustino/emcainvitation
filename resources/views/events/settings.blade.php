@@ -7,7 +7,6 @@
 @endsection
 
 @section('actions')
-    <x-event-back :href="route('events.show', $event)" :hint="__('Back to :title', ['title' => $event->title])" />
     <x-button :href="route('events.design.edit', $event)" variant="secondary">{{ __('Edit invitation') }}</x-button>
 @endsection
 

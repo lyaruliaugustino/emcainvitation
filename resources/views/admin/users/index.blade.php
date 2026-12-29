@@ -20,23 +20,15 @@
 @endsection
 
 @section('content')
-    <div class="row">
+    <div class="row mb-4">
         @foreach ([
-            ['label' => $forLeads ? __('Leads') : __('Hosts'), 'value' => number_format($totals['hosts']), 'icon' => 'fi-rr-users-alt', 'tone' => ''],
-            ['label' => $forLeads ? __('Leads with balance') : __('Hosts with balance'), 'value' => number_format($totals['with_balance']), 'icon' => 'fi-rr-wallet', 'tone' => 'is-dark'],
-            ['label' => __('Money in wallets'), 'value' => 'TZS '.number_format($totals['wallet_float']), 'icon' => 'fi-rr-coins', 'tone' => 'is-soft'],
-            ['label' => __('Profiles to finish'), 'value' => number_format($totals['pending_profiles']), 'icon' => 'fi-rr-time-past', 'tone' => 'is-soft'],
+            ['label' => $forLeads ? __('Leads') : __('Hosts'), 'value' => number_format($totals['hosts']), 'icon' => 'fi-sr-users', 'tone' => 'dark'],
+            ['label' => $forLeads ? __('Leads with balance') : __('Hosts with balance'), 'value' => number_format($totals['with_balance']), 'icon' => 'fi-sr-wallet', 'tone' => 'primary'],
+            ['label' => __('Money in wallets'), 'value' => number_format($totals['wallet_float']), 'icon' => 'fi-sr-coins', 'tone' => 'grey', 'prefix' => 'TZS'],
+            ['label' => __('Profiles to finish'), 'value' => number_format($totals['pending_profiles']), 'icon' => 'fi-sr-time-past', 'tone' => 'soft'],
         ] as $kpi)
-            <div class="col-6 col-xl-3">
-                <div class="card emca-kpi">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <span class="emca-kpi-icon {{ $kpi['tone'] }}"><i class="fi {{ $kpi['icon'] }}"></i></span>
-                        <div class="min-w-0">
-                            <span class="d-block text-body text-sm">{{ $kpi['label'] }}</span>
-                            <strong class="d-block fs-5 text-dark text-truncate">{{ $kpi['value'] }}</strong>
-                        </div>
-                    </div>
-                </div>
+            <div class="col-sm-6 col-xl-3">
+                <x-dashboard-stat :icon="$kpi['icon']" :tone="$kpi['tone']" :value="$kpi['value']" :label="$kpi['label']" :prefix="$kpi['prefix'] ?? null" />
             </div>
         @endforeach
     </div>
@@ -114,19 +106,25 @@
                             </td>
                             <td><span @class(['badge', 'bg-dark' => $account->isSuperAdmin(), 'bg-info-subtle text-dark' => $account->isLead(), 'bg-light text-dark' => ! $account->isSuperAdmin() && ! $account->isLead()])>{{ $account->role->label() }}</span></td>
                             <td class="text-end">
-                                <div class="d-inline-flex gap-1">
-                                    <a href="{{ route('admin.users.show', $account) }}" class="btn btn-sm btn-icon btn-light" data-bs-toggle="tooltip" data-bs-title="{{ __('Open') }}" aria-label="{{ __('Open') }}"><i class="fi fi-rr-eye"></i></a>
+                                <x-overflow-menu class="d-inline-flex">
+                                    <li>
+                                        <a href="{{ route('admin.users.show', $account) }}" class="dropdown-item">{{ __('Open') }}</a>
+                                    </li>
                                     @can('update', $account)
-                                        <a href="{{ route('admin.users.show', ['user' => $account, 'edit' => 1]) }}" class="btn btn-sm btn-icon btn-light" data-bs-toggle="tooltip" data-bs-title="{{ __('Edit') }}" aria-label="{{ __('Edit') }}"><i class="fi fi-rr-edit"></i></a>
+                                        <li>
+                                            <a href="{{ route('admin.users.show', ['user' => $account, 'edit' => 1]) }}" class="dropdown-item">{{ __('Edit') }}</a>
+                                        </li>
                                     @endcan
                                     @can('delete', $account)
-                                        <form method="POST" action="{{ route('admin.users.destroy', $account) }}" data-emca-confirm="{{ __('Remove :name and all of their events? This cannot be undone.', ['name' => $account->name]) }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="btn btn-sm btn-icon btn-light text-danger" type="submit" data-bs-toggle="tooltip" data-bs-title="{{ __('Remove') }}" aria-label="{{ __('Remove') }}"><i class="fi fi-rr-trash"></i></button>
-                                        </form>
+                                        <li>
+                                            <form method="POST" action="{{ route('admin.users.destroy', $account) }}" data-emca-confirm="{{ __('Remove :name and all of their events? This cannot be undone.', ['name' => $account->name]) }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="dropdown-item text-danger" type="submit">{{ __('Remove') }}</button>
+                                            </form>
+                                        </li>
                                     @endcan
-                                </div>
+                                </x-overflow-menu>
                             </td>
                         </tr>
                     @empty

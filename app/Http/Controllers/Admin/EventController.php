@@ -134,6 +134,7 @@ class EventController extends Controller
                 fn (MessagePurpose $purpose): bool => $purpose !== MessagePurpose::Trial,
             )),
             'rsvpStatuses' => RsvpStatus::cases(),
+            'allowances' => $event->packageAllowancesLeft(),
         ]);
     }
 }

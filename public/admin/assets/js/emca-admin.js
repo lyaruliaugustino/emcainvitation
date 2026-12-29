@@ -45,8 +45,108 @@
 
     window.emcaFormatMoney = formatMoney;
 
+    const listPanelSelector = [
+        '.app-wrapper .emca-scroll-card',
+        '.app-wrapper .emca-data-panel',
+        '.app-wrapper .card > .table-responsive',
+        '.app-wrapper .card > .card-body > .table-responsive',
+    ].join(', ');
+
+    const fillListPanels = () => {
+        const footer = document.querySelector('.footer-wrapper');
+        const footerHeight = footer ? Math.ceil(footer.getBoundingClientRect().height) : 0;
+        const main = document.querySelector('main.app-wrapper');
+        const panels = [...document.querySelectorAll(listPanelSelector)].filter((panel) => {
+            if (!(panel instanceof HTMLElement)) {
+                return false;
+            }
+
+            if (panel.classList.contains('emca-fit-content') || panel.closest('.modal, .emca-admin-dashboard, .emca-host-dashboard, form, [hidden]')) {
+                return false;
+            }
+
+            if (panel.classList.contains('emca-scroll-card') && panel.closest('[class*="col-"]')) {
+                return false;
+            }
+
+            return panel.getClientRects().length > 0;
+        });
+
+        const applyCaps = () => {
+            panels.forEach((panel) => {
+                panel.style.maxHeight = '';
+            });
+
+            const last = panels.at(-1);
+
+            panels.forEach((panel) => {
+                const top = panel.getBoundingClientRect().top;
+                const card = panel.closest('.card');
+                const wrapper = panel.closest('.app-wrapper');
+                const extraBelow = card
+                    ? Math.max(0, Math.ceil(card.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom))
+                    : 0;
+                const cardMargin = card ? Math.ceil(Number.parseFloat(getComputedStyle(card).marginBottom) || 0) : 0;
+                const mainPad = wrapper ? Math.ceil(Number.parseFloat(getComputedStyle(wrapper).paddingBottom) || 0) : 0;
+                const reserve = panel === last
+                    ? extraBelow + cardMargin + mainPad + footerHeight + 4
+                    : extraBelow + 20;
+                const available = Math.floor(window.innerHeight - top - reserve);
+
+                if (available < 220) {
+                    return;
+                }
+
+                const cap = panel === last ? available : Math.min(available, Math.round(window.innerHeight * 0.62));
+                panel.style.maxHeight = `${cap}px`;
+                window.SimpleBar?.instances?.get(panel)?.recalculate();
+            });
+        };
+
+        main?.classList.remove('emca-list-filled');
+        applyCaps();
+
+        const last = panels.at(-1);
+
+        if (main && last && last.scrollHeight > last.clientHeight + 1) {
+            main.classList.add('emca-list-filled');
+            applyCaps();
+        }
+    };
+
+    const bindMenubarBackdrop = () => {
+        const menubar = document.getElementById('appMenubar');
+        const backdrop = document.querySelector('[data-emca-menubar-close]');
+
+        if (!menubar || !backdrop || backdrop.dataset.emcaBound === '1') {
+            return;
+        }
+
+        backdrop.dataset.emcaBound = '1';
+
+        const sync = () => backdrop.classList.toggle('is-visible', menubar.classList.contains('open'));
+
+        new MutationObserver(sync).observe(menubar, { attributes: true, attributeFilter: ['class'] });
+        backdrop.addEventListener('click', () => menubar.classList.remove('open'));
+        sync();
+    };
+
+    const closeMobileSidebar = () => {
+        if (window.innerWidth >= 1200) {
+            return;
+        }
+
+        document.getElementById('appMenubar')?.classList.remove('open');
+        document.querySelectorAll('.app-toggler.active').forEach((toggler) => {
+            toggler.classList.remove('active');
+        });
+    };
+
     const initPage = () => {
         keepBrandTheme();
+        bindMenubarBackdrop();
+        closeMobileSidebar();
+        fillListPanels();
 
         if (window.bootstrap?.Tooltip) {
             document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => {
@@ -65,6 +165,24 @@
         highlightEventSection();
         dismissSuccessMessages();
         scrollSidebarToActive();
+        scrollEventRailToActive();
+    };
+
+    const scrollEventRailToActive = () => {
+        const rail = document.querySelector('.emca-event-rail:not([hidden])');
+        const scroller = rail?.querySelector('.menubar');
+        const active = rail?.querySelector('a.menu-link.active');
+
+        if (!scroller || !active || scroller.scrollWidth <= scroller.clientWidth + 1) {
+            return;
+        }
+
+        const left = active.offsetLeft - ((scroller.clientWidth - active.offsetWidth) / 2);
+
+        scroller.scrollTo({
+            left: Math.max(0, left),
+            behavior: 'smooth',
+        });
     };
 
     const scrollSidebarToActive = () => {
@@ -145,6 +263,23 @@
     };
 
     const highlightEventSection = () => {
+        const here = window.location.pathname;
+
+        document.querySelectorAll('.emca-event-rail a[data-emca-event-link]').forEach((link) => {
+            const path = new URL(link.href).pathname;
+            const on = link.dataset.emcaEventLink === 'overview'
+                ? path === here
+                : path === here || here.startsWith(`${path}/`);
+
+            link.classList.toggle('active', on);
+
+            if (on) {
+                link.setAttribute('aria-current', 'page');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+
         document.querySelectorAll('.menubar > li.menu-arrow > a.menu-link').forEach((link) => {
             link.classList.remove('active');
         });
@@ -175,16 +310,6 @@
     document.addEventListener('DOMContentLoaded', () => {
         window.setTimeout(keepBrandTheme, 0);
 
-        const menubar = document.getElementById('appMenubar');
-        const backdrop = document.querySelector('[data-emca-menubar-close]');
-
-        if (menubar && backdrop) {
-            const sync = () => backdrop.classList.toggle('is-visible', menubar.classList.contains('open'));
-
-            new MutationObserver(sync).observe(menubar, { attributes: true, attributeFilter: ['class'] });
-            backdrop.addEventListener('click', () => menubar.classList.remove('open'));
-        }
-
         initPage();
 
         if (!window.emcaSectionSpy) {
@@ -207,6 +332,40 @@
     });
 
     document.addEventListener('emca:page-load', initPage);
+    window.addEventListener('resize', fillListPanels);
+
+    document.addEventListener('click', (event) => {
+        if (window.innerWidth >= 1200 || !(event.target instanceof Element)) {
+            return;
+        }
+
+        if (event.target.closest('#appMenubar [data-bs-toggle="modal"]')) {
+            closeMobileSidebar();
+            return;
+        }
+
+        const link = event.target.closest('#appMenubar a[href]');
+
+        if (!(link instanceof HTMLAnchorElement)) {
+            return;
+        }
+
+        const href = link.getAttribute('href') || '';
+
+        if (href === '' || href.startsWith('javascript:')) {
+            return;
+        }
+
+        try {
+            const next = new URL(link.href, window.location.href);
+
+            if (next.href.split('#')[0] === window.location.href.split('#')[0]) {
+                closeMobileSidebar();
+            }
+        } catch (error) {
+            return;
+        }
+    });
 
     document.addEventListener('input', (event) => {
         if (event.target instanceof HTMLInputElement && event.target.hasAttribute('data-emca-money')) {
@@ -272,4 +431,12 @@
     });
 
     // Confirmations (form[data-emca-confirm]) are handled by resources/js/emca-swal.js.
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+
+        if (form instanceof HTMLFormElement && form.closest('#messages')) {
+            form.classList.add('is-sending');
+        }
+    });
 })();

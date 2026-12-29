@@ -22,6 +22,9 @@ final class EventAnalytics
         public int $checkInRate,
         public ?int $maxAttendance = null,
         public ?int $mealsAnswered = null,
+        public bool $checkInEnabled = true,
+        /** @var list<array{label: string, total: int}> */
+        public array $meals = [],
     ) {}
 
     public static function for(Event $event, ?int $headcount = null): self
@@ -45,6 +48,7 @@ final class EventAnalytics
         $checkInRate = $attending > 0 ? (int) round(($checkedIn / $attending) * 100) : 0;
 
         $mealsAnswered = null;
+        $meals = [];
         if ($event->meal_preferences_enabled) {
             $mealsAnswered = self::count(
                 $event,
@@ -54,6 +58,19 @@ final class EventAnalytics
                     ->where('meal_preference', '!=', '')
                     ->count()
             );
+            $meals = $event->guests()
+                ->whereNotNull('meal_preference')
+                ->where('meal_preference', '!=', '')
+                ->selectRaw('meal_preference, count(*) as total')
+                ->groupBy('meal_preference')
+                ->orderByDesc('total')
+                ->orderBy('meal_preference')
+                ->get()
+                ->map(fn ($row): array => [
+                    'label' => (string) $row->meal_preference,
+                    'total' => (int) $row->total,
+                ])
+                ->all();
         }
 
         return new self(
@@ -71,6 +88,8 @@ final class EventAnalytics
             checkInRate: $checkInRate,
             maxAttendance: $event->max_attendance,
             mealsAnswered: $mealsAnswered,
+            checkInEnabled: $event->moduleEnabled('check_in'),
+            meals: $meals,
         );
     }
 
@@ -104,6 +123,24 @@ final class EventAnalytics
      */
     public function chart(): array
     {
+        $funnelCategories = [
+            __('Invited'),
+            __('Sent'),
+            __('Opened'),
+            __('Attending'),
+        ];
+        $funnelData = [
+            $this->invited,
+            $this->sent,
+            $this->opened,
+            $this->attending,
+        ];
+
+        if ($this->checkInEnabled) {
+            $funnelCategories[] = __('Checked in');
+            $funnelData[] = $this->checkedIn;
+        }
+
         $chart = [
             'replies' => [
                 'labels' => [
@@ -114,37 +151,36 @@ final class EventAnalytics
                 'data' => [$this->attending, $this->declined, $this->pending],
                 'centerLabel' => __('Guests'),
             ],
-            'checkIn' => [
-                'percent' => $this->checkInRate,
-            ],
             'funnel' => [
-                'categories' => [
-                    __('Invited'),
-                    __('Sent'),
-                    __('Opened'),
-                    __('Attending'),
-                    __('Checked in'),
-                ],
+                'categories' => $funnelCategories,
                 'series' => [
                     [
                         'name' => __('Guests'),
-                        'data' => [
-                            $this->invited,
-                            $this->sent,
-                            $this->opened,
-                            $this->attending,
-                            $this->checkedIn,
-                        ],
+                        'data' => $funnelData,
                     ],
                 ],
             ],
         ];
+
+        if ($this->checkInEnabled) {
+            $chart['checkIn'] = [
+                'percent' => $this->checkInRate,
+            ];
+        }
 
         $capacityPercent = $this->capacityPercent();
 
         if ($capacityPercent !== null) {
             $chart['capacity'] = [
                 'percent' => $capacityPercent,
+            ];
+        }
+
+        if ($this->meals !== []) {
+            $chart['meals'] = [
+                'labels' => array_column($this->meals, 'label'),
+                'data' => array_column($this->meals, 'total'),
+                'centerLabel' => __('Meal replies'),
             ];
         }
 

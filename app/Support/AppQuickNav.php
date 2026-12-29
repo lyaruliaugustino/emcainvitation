@@ -64,7 +64,7 @@ final class AppQuickNav
             self::item(__('Event overview'), route('events.show', $event), 'fi-rr-apps', $group, "overview muhtasari {$title}"),
             self::item(__('Edit invitation'), route('events.design.edit', $event), 'fi-rr-palette', $group, "design invitation card hariri mwaliko kadi {$title}"),
             self::item(__('Guests'), route('events.guests.index', $event), 'fi-rr-users', $group, "guests list import wageni orodha {$title}"),
-            self::item(__('Analytics'), route('events.analytics', $event), 'fi-rr-chart-histogram', $group, "analytics rates takwimu {$title}"),
+            self::item(__('Analytics'), route('events.show', $event), 'fi-rr-chart-histogram', $group, "analytics rates takwimu {$title}"),
             self::item(__('Settings'), route('events.settings', $event), 'fi-rr-settings', $group, "settings rsvp mipangilio {$title}"),
             self::item(__('Package and wallet'), route('events.billing', $event), 'fi-rr-wallet', $group, "billing package kifurushi pochi {$title}"),
         ];

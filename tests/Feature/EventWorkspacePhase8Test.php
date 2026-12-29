@@ -17,22 +17,21 @@ test('workspace overview shows analytics empty state and settings payment timezo
         ->get(route('events.show', $event))
         ->assertOk()
         ->assertSee('id="overview"', false)
-        ->assertSee(route('events.analytics', $event), false)
-        ->assertSee(__('Open analytics'))
-        ->assertSee(route('events.settings', $event), false)
-        ->assertSee(__('Open settings'))
-        ->assertDontSee(__('Timezone: :tz', ['tz' => 'Africa/Nairobi']));
-
-    $this->actingAs($host)
-        ->get(route('events.analytics', $event))
-        ->assertOk()
         ->assertSee('id="analytics"', false)
         ->assertSee(__('Snapshot'))
         ->assertSee(__('No guests yet. Add guests or share the signup link to see RSVP and open rates here.'))
         ->assertSee(route('events.guests.index', ['event' => $event, 'modal' => 'add']), false)
+        ->assertDontSee(route('events.analytics', $event), false)
+        ->assertDontSee(__('Open analytics'))
         ->assertDontSee('id="emca-dashboard-data"', false)
         ->assertDontSee('data-emca-chart', false)
-        ->assertDontSee('<h2 class="h5 mb-0">'.e(__('Analytics')).'</h2>', false);
+        ->assertSee(route('events.settings', $event), false)
+        ->assertDontSee(__('Open settings'))
+        ->assertDontSee(__('Timezone: :tz', ['tz' => 'Africa/Nairobi']));
+
+    $this->actingAs($host)
+        ->get(route('events.analytics', $event))
+        ->assertRedirect(route('events.show', $event));
 
     $this->actingAs($host)
         ->get(route('events.settings', $event))
@@ -56,7 +55,7 @@ test('workspace analytics shows rates when guests exist', function () {
     ]);
 
     $this->actingAs($host)
-        ->get(route('events.analytics', $event))
+        ->get(route('events.show', $event))
         ->assertOk()
         ->assertSee(__('Guest replies'))
         ->assertSee(__('Door check-in'))
@@ -69,7 +68,6 @@ test('workspace analytics shows rates when guests exist', function () {
         ->assertSee('data-emca-style="compact"', false)
         ->assertSee(route('events.guests.index', ['event' => $event, 'rsvp' => RsvpStatus::Pending->value]), false)
         ->assertDontSee(__('Breakdown'))
-        ->assertDontSee(__('Attending seats'))
         ->assertDontSee(__('No guests yet. Add guests or share the signup link to see RSVP and open rates here.'));
 });
 

@@ -28,12 +28,13 @@ class CopyGuestsFromRelatedEvent
 
         return DB::transaction(function () use ($user, $target, $source, $guests): array {
             $roster = GuestRoster::forEvent($target);
+            $remaining = $target->guestSlotsRemaining();
             $added = 0;
             $skipped = 0;
             $stopped = false;
 
             foreach ($guests as $guest) {
-                if ($target->guestSlotsRemaining() === 0) {
+                if ($remaining !== null && $remaining <= 0) {
                     $stopped = true;
                     break;
                 }
@@ -61,6 +62,10 @@ class CopyGuestsFromRelatedEvent
                 ], $created);
 
                 $added++;
+
+                if ($remaining !== null) {
+                    $remaining--;
+                }
             }
 
             return [

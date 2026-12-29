@@ -67,12 +67,6 @@
                                         </button>
                                     </div>
                                 </form>
-                                @if ($demo->trialIsActive())
-                                    <form method="POST" action="{{ route('demos.trial.cancel', $demo) }}" class="mt-2" data-emca-confirm="{{ __('Cancel the trial for :name?', ['name' => $demo->name]) }}">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-outline-danger waves-effect waves-light">{{ __('Cancel trial') }}</button>
-                                    </form>
-                                @endif
                                 @foreach ($trialErrors->all() as $message)
                                     <div class="invalid-feedback d-block">{{ $message }}</div>
                                 @endforeach
@@ -83,21 +77,35 @@
                                         {{ __('Trial until :date', ['date' => $demo->trial_ends_at->timezone(config('app.timezone'))->translatedFormat('j M Y, g:i A')]) }}
                                     </p>
                                 @endif
-                                <form method="POST" action="{{ route('demos.destroy', $demo) }}" class="mt-2" data-emca-confirm="{{ __('Remove the demo request from :name? A trial account that was already opened stays.', ['name' => $demo->name]) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger waves-effect waves-light">{{ __('Remove request') }}</button>
-                                </form>
                                 @if ($demo->trialIsActive())
                                     <label class="form-label mb-1" for="trial-link-{{ $demo->id }}">{{ __('Trial link') }}</label>
                                     <input class="form-control form-control-sm emca-share-link" id="trial-link-{{ $demo->id }}" value="{{ URL::temporarySignedRoute('trials.show', $demo->trial_ends_at, $demo) }}" readonly>
-                                    <form method="POST" action="{{ route('demos.trial.whatsapp', $demo) }}" class="mt-2" target="_blank">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-light waves-effect waves-light">
-                                            <i class="fi fi-brands-whatsapp me-1"></i>{{ __('Send on WhatsApp') }}
-                                        </button>
-                                    </form>
                                 @endif
+                                <div class="mt-2">
+                                    <x-overflow-menu>
+                                        @if ($demo->trialIsActive())
+                                            <li>
+                                                <form method="POST" action="{{ route('demos.trial.whatsapp', $demo) }}" target="_blank">
+                                                    @csrf
+                                                    <button type="submit" class="dropdown-item">{{ __('Send on WhatsApp') }}</button>
+                                                </form>
+                                            </li>
+                                            <li>
+                                                <form method="POST" action="{{ route('demos.trial.cancel', $demo) }}" data-emca-confirm="{{ __('Cancel the trial for :name?', ['name' => $demo->name]) }}">
+                                                    @csrf
+                                                    <button type="submit" class="dropdown-item text-danger">{{ __('Cancel trial') }}</button>
+                                                </form>
+                                            </li>
+                                        @endif
+                                        <li>
+                                            <form method="POST" action="{{ route('demos.destroy', $demo) }}" data-emca-confirm="{{ __('Remove the demo request from :name? A trial account that was already opened stays.', ['name' => $demo->name]) }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="dropdown-item text-danger">{{ __('Remove request') }}</button>
+                                            </form>
+                                        </li>
+                                    </x-overflow-menu>
+                                </div>
                             </td>
                         </tr>
                     @empty

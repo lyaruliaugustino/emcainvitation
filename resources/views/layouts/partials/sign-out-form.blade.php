@@ -1,7 +1,6 @@
 <form
     method="POST"
     action="{{ route('logout') }}"
-    data-emca-native
     data-emca-sign-out-form
     data-emca-confirm-title="{{ __('Confirm sign out') }}"
     data-emca-confirm-ok="{{ __('Sign out') }}"

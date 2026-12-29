@@ -204,6 +204,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/dashboard/templates/cards/{template}/edit', [TemplateLibraryController::class, 'editCard'])->name('template-library.cards.edit');
         Route::put('/dashboard/templates/cards/{template}', [TemplateLibraryController::class, 'updateCard'])->name('template-library.cards.update');
         Route::delete('/dashboard/templates/cards/{template}', [TemplateLibraryController::class, 'destroyCard'])->name('template-library.cards.destroy');
+        Route::get('events/create-modal', [EventController::class, 'createModal'])->name('events.create-modal');
+        Route::get('events/templates', [EventController::class, 'templates'])->middleware('throttle:60,1')->name('events.templates');
         Route::resource('events', EventController::class);
         Route::get('events/{event}/design', [EventDesignController::class, 'edit'])->name('events.design.edit');
         Route::put('events/{event}/design', [EventDesignController::class, 'update'])->name('events.design.update');

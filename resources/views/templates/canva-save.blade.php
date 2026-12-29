@@ -46,7 +46,7 @@
                     </form>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         <button type="submit" form="save-canva-card-form" class="btn btn-primary">{{ __('Save to my templates') }}</button>
-                        <form method="POST" action="{{ route('template-library.canva.discard') }}">
+                        <form method="POST" action="{{ route('template-library.canva.discard') }}" data-emca-confirm="{{ __('Discard this Canva artwork?') }}">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-light">{{ __('Cancel') }}</button>

@@ -24,11 +24,15 @@
                         <span><small>{{ __('Waiting for confirmation') }}</small><strong>TZS {{ number_format($pendingAmount) }}</strong></span>
                         <span><small>{{ __('Spent this month') }}</small><strong>TZS {{ number_format($spentThisMonth) }}</strong></span>
                     </div>
-                    <div class="d-flex flex-wrap gap-2 mt-auto">
+                    <div class="d-flex flex-wrap gap-2 mt-auto align-items-center">
                         <button type="button" class="btn btn-white" data-bs-toggle="modal" data-bs-target="#topUpModal">
                             <i class="fi fi-rr-plus me-1"></i> {{ __('Top up wallet') }}
                         </button>
-                        <a href="{{ route('packages.index') }}" class="btn btn-outline-white">{{ __('See packages') }}</a>
+                        <x-overflow-menu button-class="btn btn-sm btn-white btn-icon">
+                            <li>
+                                <a href="{{ route('packages.index') }}" class="dropdown-item">{{ __('See packages') }}</a>
+                            </li>
+                        </x-overflow-menu>
                     </div>
                 </div>
             </div>

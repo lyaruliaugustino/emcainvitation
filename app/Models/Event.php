@@ -94,6 +94,9 @@ class Event extends Model
         'timezone' => 'Africa/Dar_es_Salaam',
     ];
 
+    /** @var array<string, int>|null */
+    private ?array $packageAllowanceCache = null;
+
     protected static function booted(): void
     {
         static::creating(function (Event $event): void {
@@ -382,28 +385,57 @@ class Event extends Model
     }
 
     /**
+     * Remaining package cover for every message purpose, from one grouped count.
+     *
+     * @return array<string, int>
+     */
+    public function packageAllowancesLeft(): array
+    {
+        if ($this->packageAllowanceCache !== null) {
+            return $this->packageAllowanceCache;
+        }
+
+        $used = [];
+
+        if ($this->hasPackage()) {
+            $used = $this->messages()
+                ->where('covered_by_package', true)
+                ->selectRaw('purpose, count(*) as total')
+                ->groupBy('purpose')
+                ->pluck('total', 'purpose')
+                ->mapWithKeys(function (mixed $total, mixed $purpose): array {
+                    $key = $purpose instanceof MessagePurpose ? $purpose->value : (string) $purpose;
+
+                    return [$key => (int) $total];
+                })
+                ->all();
+        }
+
+        $left = [];
+
+        foreach (MessagePurpose::cases() as $purpose) {
+            $allowance = $this->hasPackage()
+                ? match ($purpose) {
+                    MessagePurpose::Invitation => $this->package_guest_limit,
+                    MessagePurpose::Reminder => $this->package_guest_limit * $this->package_reminder_rounds,
+                    MessagePurpose::Thanks => $this->package_includes_thanks ? $this->package_guest_limit : 0,
+                    MessagePurpose::Pledge => 0,
+                    MessagePurpose::Trial => 0,
+                }
+            : 0;
+
+            $left[$purpose->value] = max(0, $allowance - (int) ($used[$purpose->value] ?? 0));
+        }
+
+        return $this->packageAllowanceCache = $left;
+    }
+
+    /**
      * How many messages of a purpose the purchased package still covers.
      */
     public function packageAllowanceLeft(MessagePurpose $purpose): int
     {
-        if (! $this->hasPackage()) {
-            return 0;
-        }
-
-        $allowance = match ($purpose) {
-            MessagePurpose::Invitation => $this->package_guest_limit,
-            MessagePurpose::Reminder => $this->package_guest_limit * $this->package_reminder_rounds,
-            MessagePurpose::Thanks => $this->package_includes_thanks ? $this->package_guest_limit : 0,
-            MessagePurpose::Pledge => 0,
-            MessagePurpose::Trial => 0,
-        };
-
-        $used = $this->messages()
-            ->where('purpose', $purpose)
-            ->where('covered_by_package', true)
-            ->count();
-
-        return max(0, $allowance - $used);
+        return $this->packageAllowancesLeft()[$purpose->value] ?? 0;
     }
 
     /**

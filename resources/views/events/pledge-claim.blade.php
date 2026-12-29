@@ -3,7 +3,7 @@
 @section('title', __('Contribution · :title', ['title' => $event->title]))
 
 @section('content')
-    <section class="container py-5" style="max-width: 36rem;">
+    <section class="container py-5" style="max-width: 36rem;" data-emca-region="pledge-claim">
         <h1 class="h3 mb-2">{{ $event->title }}</h1>
         <p class="text-body mb-4">{{ __('Hello :name', ['name' => $guest->name]) }}</p>
 

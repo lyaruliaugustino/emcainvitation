@@ -258,8 +258,9 @@ test('event show hides disabled module pills and shows analytics', function () {
         ->get(route('events.show', $event))
         ->assertOk()
         ->assertSee('id="overview"', false)
-        ->assertSee(route('events.analytics', $event), false)
-        ->assertSee(__('Open analytics'))
+        ->assertSee('id="analytics"', false)
+        ->assertDontSee(route('events.analytics', $event), false)
+        ->assertDontSee(__('Open analytics'))
         ->assertSee(route('events.settings', $event), false)
         ->assertSee(route('events.messages.index', $event), false)
         ->assertDontSee(route('events.pledges.index', $event), false)
@@ -267,9 +268,7 @@ test('event show hides disabled module pills and shows analytics', function () {
 
     $this->actingAs($host)
         ->get(route('events.analytics', $event))
-        ->assertOk()
-        ->assertSee('id="analytics"', false)
-        ->assertSee(__('Export RSVP CSV'));
+        ->assertRedirect(route('events.show', $event));
 });
 
 test('verify payment intent action is idempotent when already paid', function () {

@@ -9,21 +9,26 @@
 @endsection
 
 @section('content')
-    <div class="row">
+    <div class="row mb-4">
         @foreach (\App\TopUpStatus::cases() as $statusCase)
             @php($summary = $counts[$statusCase->value] ?? ['total' => 0, 'amount' => 0])
-            <div class="col-6 col-md-4">
-                <a href="{{ route('admin.top-ups.index', ['status' => $statusCase->value]) }}" class="card emca-kpi text-decoration-none">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <span @class(['emca-kpi-icon', 'is-dark' => $statusCase === \App\TopUpStatus::Approved, 'is-soft' => $statusCase === \App\TopUpStatus::Rejected])>
-                            <i @class(['fi', 'fi-rr-time-past' => $statusCase === \App\TopUpStatus::Pending, 'fi-rr-badge-check' => $statusCase === \App\TopUpStatus::Approved, 'fi-rr-cross-circle' => $statusCase === \App\TopUpStatus::Rejected])></i>
-                        </span>
-                        <div class="min-w-0">
-                            <span class="d-block text-body text-sm">{{ $statusCase->label() }}</span>
-                            <strong class="d-block fs-5 text-dark text-truncate">{{ number_format($summary['total']) }}</strong>
-                            <small class="d-block text-body text-truncate">TZS {{ number_format($summary['amount']) }}</small>
-                        </div>
-                    </div>
+            <div class="col-sm-6 col-md-4">
+                <a href="{{ route('admin.top-ups.index', ['status' => $statusCase->value]) }}" class="d-block text-decoration-none text-reset">
+                    <x-dashboard-stat
+                        :icon="match ($statusCase) {
+                            \App\TopUpStatus::Pending => 'fi-sr-time-past',
+                            \App\TopUpStatus::Approved => 'fi-sr-badge-check',
+                            \App\TopUpStatus::Rejected => 'fi-sr-cross-circle',
+                        }"
+                        :tone="match ($statusCase) {
+                            \App\TopUpStatus::Pending => 'primary',
+                            \App\TopUpStatus::Approved => 'dark',
+                            \App\TopUpStatus::Rejected => 'soft',
+                        }"
+                        :value="number_format($summary['total'])"
+                        :label="$statusCase->label()"
+                        :note="'TZS '.number_format($summary['amount'])"
+                    />
                 </a>
             </div>
         @endforeach
@@ -107,19 +112,23 @@
                             </td>
                             <td class="text-end">
                                 @if ($topUp->isPending())
-                                    <div class="d-inline-flex gap-1">
-                                        <form method="POST" action="{{ route('admin.top-ups.approve', $topUp) }}" data-emca-confirm="{{ $topUp->subscription_period
-                                            ? __('Confirm you received TZS :amount with reference :reference? The host\'s subscription starts straight away.', ['amount' => number_format($topUp->amount), 'reference' => $topUp->reference])
-                                            : __('Confirm you received TZS :amount with reference :reference? The money goes into the wallet straight away.', ['amount' => number_format($topUp->amount), 'reference' => $topUp->reference]) }}">
-                                            @csrf
-                                            <button type="submit" class="btn btn-sm btn-success"><i class="fi fi-rr-check me-1"></i>{{ __('Confirm') }}</button>
-                                        </form>
-                                        <button type="button" class="btn btn-sm btn-light text-danger" data-bs-toggle="modal" data-bs-target="#rejectTopUpModal"
-                                            data-emca-action="{{ route('admin.top-ups.reject', $topUp) }}"
-                                            data-emca-fill="{{ json_encode(['summary' => ($topUp->user?->name ?? '').' · TZS '.number_format($topUp->amount).' · '.$topUp->reference, 'review_note' => '']) }}">
-                                            {{ __('Decline') }}
-                                        </button>
-                                    </div>
+                                    <x-overflow-menu class="d-inline-flex">
+                                        <li>
+                                            <form method="POST" action="{{ route('admin.top-ups.approve', $topUp) }}" data-emca-confirm="{{ $topUp->subscription_period
+                                                ? __('Confirm you received TZS :amount with reference :reference? The host\'s subscription starts straight away.', ['amount' => number_format($topUp->amount), 'reference' => $topUp->reference])
+                                                : __('Confirm you received TZS :amount with reference :reference? The money goes into the wallet straight away.', ['amount' => number_format($topUp->amount), 'reference' => $topUp->reference]) }}">
+                                                @csrf
+                                                <button type="submit" class="dropdown-item">{{ __('Confirm') }}</button>
+                                            </form>
+                                        </li>
+                                        <li>
+                                            <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#rejectTopUpModal"
+                                                data-emca-action="{{ route('admin.top-ups.reject', $topUp) }}"
+                                                data-emca-fill="{{ json_encode(['summary' => ($topUp->user?->name ?? '').' · TZS '.number_format($topUp->amount).' · '.$topUp->reference, 'review_note' => '']) }}">
+                                                {{ __('Decline') }}
+                                            </button>
+                                        </li>
+                                    </x-overflow-menu>
                                 @else
                                     <span class="text-body text-sm">{{ $topUp->reviewed_at?->translatedFormat('d M, H:i') }}</span>
                                 @endif

@@ -435,6 +435,17 @@ test('the public templates page shows six cards and hides the rest', function ()
     expect(substr_count($page->getContent(), 'data-fold-item hidden'))->toBe(2);
 });
 
+test('the public templates page paginates a long catalog', function () {
+    foreach (range(1, 25) as $number) {
+        InvitationTemplate::factory()->create(['name' => 'Public Card '.$number]);
+    }
+
+    $this->get(route('templates.index'))
+        ->assertOk()
+        ->assertSee('pagination', false)
+        ->assertViewHas('templates', fn ($templates): bool => $templates->count() === 24 && $templates->total() === 25);
+});
+
 test('the public gallery mixes categories instead of stacking one season', function () {
     foreach (['christmas', 'birthday', 'easter', 'gala_dinner'] as $category) {
         InvitationTemplate::factory()->create([

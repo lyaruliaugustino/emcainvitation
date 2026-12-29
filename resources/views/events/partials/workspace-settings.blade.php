@@ -107,14 +107,14 @@
                 <p class="mb-0 text-body">{{ __('Share this link so people can add themselves. Manage guests and renew the link on the Guests page.') }}</p>
                 <code class="d-block mt-2 text-break" data-registration-url>{{ $event->registrationUrl() }}</code>
             </div>
-            <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-outline-secondary" data-copy-registration-url data-copied="{{ __('Link copied') }}">
-                    <i class="fi fi-rr-copy me-1" aria-hidden="true"></i>{{ __('Copy link') }}
-                </button>
-                <a class="btn btn-outline-primary" href="{{ route('events.guests.index', $event) }}">
-                    <i class="fi fi-rr-users me-1" aria-hidden="true"></i>{{ __('Open guests') }}
-                </a>
-            </div>
+            <x-overflow-menu>
+                <li>
+                    <button type="button" class="dropdown-item" data-copy-registration-url data-copied="{{ __('Link copied') }}">{{ __('Copy link') }}</button>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="{{ route('events.guests.index', $event) }}">{{ __('Open guests') }}</a>
+                </li>
+            </x-overflow-menu>
         </div>
     </div>
 
@@ -126,16 +126,22 @@
             <p class="text-body">{{ __('Cancel stops RSVPs. Archive hides the event from the active list. These need a confirmation.') }}</p>
             <div class="d-flex flex-wrap gap-2">
                 @if (! $event->status->isTerminal())
-                    <form method="POST" action="{{ route('events.status.update', $event) }}" data-emca-confirm="{{ __('Cancel this event? Guests will no longer be able to RSVP.') }}">
-                        @csrf
-                        <input type="hidden" name="status" value="{{ \App\EventStatus::Cancelled->value }}">
-                        <button type="submit" class="btn btn-outline-danger"><i class="fi fi-rr-ban me-1" aria-hidden="true"></i>{{ __('Cancel event') }}</button>
-                    </form>
-                    <form method="POST" action="{{ route('events.status.update', $event) }}" data-emca-confirm="{{ __('Archive this event?') }}">
-                        @csrf
-                        <input type="hidden" name="status" value="{{ \App\EventStatus::Archived->value }}">
-                        <button type="submit" class="btn btn-outline-secondary"><i class="fi fi-rr-archive me-1" aria-hidden="true"></i>{{ __('Archive event') }}</button>
-                    </form>
+                    <x-overflow-menu>
+                        <li>
+                            <form method="POST" action="{{ route('events.status.update', $event) }}" data-emca-confirm="{{ __('Cancel this event? Guests will no longer be able to RSVP.') }}">
+                                @csrf
+                                <input type="hidden" name="status" value="{{ \App\EventStatus::Cancelled->value }}">
+                                <button type="submit" class="dropdown-item text-danger">{{ __('Cancel event') }}</button>
+                            </form>
+                        </li>
+                        <li>
+                            <form method="POST" action="{{ route('events.status.update', $event) }}" data-emca-confirm="{{ __('Archive this event?') }}">
+                                @csrf
+                                <input type="hidden" name="status" value="{{ \App\EventStatus::Archived->value }}">
+                                <button type="submit" class="dropdown-item">{{ __('Archive event') }}</button>
+                            </form>
+                        </li>
+                    </x-overflow-menu>
                 @elseif ($event->status === \App\EventStatus::Cancelled)
                     <form method="POST" action="{{ route('events.status.update', $event) }}">
                         @csrf

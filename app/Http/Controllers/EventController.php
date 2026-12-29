@@ -20,11 +20,13 @@ use App\Support\CardTextSlots;
 use App\Support\ChosenInvitationTemplate;
 use App\Support\CsvSafe;
 use App\Support\EventAnalytics;
+use App\Support\EventModuleCharts;
 use App\Support\EventModules;
 use App\Support\EventScheduleChangeNotice;
 use App\Support\EventStatusTransition;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -65,6 +67,49 @@ class EventController extends Controller
             'new' => 1,
             'template' => $request->integer('template') ?: null,
         ]));
+    }
+
+    public function createModal(): View
+    {
+        return view('events.partials.create-modal');
+    }
+
+    public function templates(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $user = $request->user();
+        $search = trim((string) ($validated['q'] ?? ''));
+
+        $templates = InvitationTemplate::query()
+            ->when(
+                $user && ! $user->isSuperAdmin(),
+                fn ($query) => $query->visibleToHost($user),
+                fn ($query) => $query->catalog(),
+            )
+            ->matchingSearch($search)
+            ->orderByRaw('case when user_id is null then 1 else 0 end')
+            ->orderedForGallery()
+            ->paginate(24)
+            ->withQueryString();
+
+        $lead = (bool) $user?->isLead();
+
+        return response()->json([
+            'data' => $templates->getCollection()
+                ->map(fn (InvitationTemplate $template): array => [
+                    'id' => $template->id,
+                    'name' => $template->name,
+                    'search' => mb_strtolower($template->name.' '.($template->description ?? '')),
+                    'host_card' => $template->isHostCard(),
+                    'host_only' => (bool) $template->host_only,
+                    'disabled' => $lead && $template->host_only,
+                    'preview' => $template->previewPayload(),
+                ]),
+            'next_page' => $templates->hasMorePages() ? $templates->currentPage() + 1 : null,
+        ]);
     }
 
     public function store(
@@ -161,28 +206,6 @@ class EventController extends Controller
             'guests as declined_count' => fn ($query) => $query->where('rsvp_status', RsvpStatus::Declined),
             'guests as pending_count' => fn ($query) => $query->where('rsvp_status', RsvpStatus::Pending),
             'guests as checked_in_count' => fn ($query) => $query->whereNotNull('checked_in_at'),
-        ]);
-
-        $headcount = (int) $event->guests()->where('rsvp_status', RsvpStatus::Attending)->sum('party_size');
-
-        return view('events.show', [
-            'event' => $event,
-            'income' => (int) $event->budgetItems()->where('kind', BudgetKind::Income)->sum('amount'),
-            'expense' => (int) $event->budgetItems()->where('kind', BudgetKind::Expense)->sum('amount'),
-            'headcount' => $headcount,
-        ]);
-    }
-
-    public function analytics(Request $request, Event $event): View
-    {
-        $this->ownedEvent($request, $event);
-
-        $event->loadCount([
-            'guests',
-            'guests as attending_count' => fn ($query) => $query->where('rsvp_status', RsvpStatus::Attending),
-            'guests as declined_count' => fn ($query) => $query->where('rsvp_status', RsvpStatus::Declined),
-            'guests as pending_count' => fn ($query) => $query->where('rsvp_status', RsvpStatus::Pending),
-            'guests as checked_in_count' => fn ($query) => $query->whereNotNull('checked_in_at'),
             'guests as vip_count' => fn ($query) => $query->where('is_vip', true),
             'guests as sent_count' => fn ($query) => $query->whereNotNull('sent_at'),
             'guests as opened_count' => fn ($query) => $query->whereNotNull('opened_at'),
@@ -192,11 +215,30 @@ class EventController extends Controller
         ]);
 
         $headcount = (int) $event->guests()->where('rsvp_status', RsvpStatus::Attending)->sum('party_size');
+        $income = (int) $event->budgetItems()->where('kind', BudgetKind::Income)->sum('amount');
+        $expense = (int) $event->budgetItems()->where('kind', BudgetKind::Expense)->sum('amount');
+        $analytics = EventAnalytics::for($event, $headcount);
+        $moduleCharts = EventModuleCharts::for($event, $income, $expense);
 
-        return view('events.analytics', [
+        return view('events.show', [
             'event' => $event,
-            'analytics' => EventAnalytics::for($event, $headcount),
+            'income' => $income,
+            'expense' => $expense,
+            'headcount' => $headcount,
+            'analytics' => $analytics,
+            'moduleCharts' => $moduleCharts,
+            'chartData' => [
+                ...($analytics->isEmpty() ? [] : $analytics->chart()),
+                ...$moduleCharts->chart(),
+            ],
         ]);
+    }
+
+    public function analytics(Request $request, Event $event): RedirectResponse
+    {
+        $this->ownedEvent($request, $event);
+
+        return redirect()->route('events.show', $event);
     }
 
     public function billing(Request $request, Event $event, DispatchGuestMessages $dispatchGuestMessages): View

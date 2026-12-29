@@ -24,19 +24,29 @@ class TemplateLibraryController extends Controller
         $forEvent = $this->eventForPicker($request);
         $mineOnly = $request->boolean('mine');
 
-        $templates = InvitationTemplate::query()
-            ->visibleToHost($user)
-            ->when($mineOnly, fn ($query) => $query->where('user_id', $user?->id))
+        $search = trim($request->string('q')->toString());
+        $mineQuery = InvitationTemplate::query()
+            ->where('user_id', $user?->id)
             ->when($category, fn ($query) => $query->where('category', $category->slug))
-            ->matchingSearch($request->string('q')->toString())
-            ->orderedForGallery()
-            ->get();
+            ->matchingSearch($search)
+            ->orderedForGallery();
+
+        $templates = $mineOnly
+            ? $mineQuery->paginate(24)->withQueryString()
+            : InvitationTemplate::query()
+                ->catalog()
+                ->when($category, fn ($query) => $query->where('category', $category->slug))
+                ->matchingSearch($search)
+                ->orderedForGallery()
+                ->paginate(24)
+                ->withQueryString();
 
         return view('templates.library', [
             'templates' => $templates,
+            'mineTemplates' => $mineOnly ? collect() : $mineQuery->get(),
             'categories' => EventCategory::options(),
             'activeCategory' => $category,
-            'search' => trim($request->string('q')->toString()),
+            'search' => $search,
             'pendingCanva' => filled($user?->canva_background_path) && Storage::disk('public')->exists((string) $user->canva_background_path),
             'forEvent' => $forEvent,
             'mineOnly' => $mineOnly,

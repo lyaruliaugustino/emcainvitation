@@ -164,6 +164,11 @@ html[data-admin-theme="emca"] .swal2-popup.emca-swal {
     margin: 0;
 }
 
+.swal2-popup.emca-swal.emca-swal--toast .swal2-close {
+    color: var(--emca-swal-ink);
+    font-size: 1.5rem;
+}
+
 .swal2-popup.emca-swal.emca-swal--toast .swal2-html-container {
     font-size: 0.9rem;
     margin: 0.15rem 0 0;

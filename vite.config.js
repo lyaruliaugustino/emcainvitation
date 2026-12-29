@@ -1,33 +1,29 @@
 import { defineConfig, loadEnv } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
-import os from 'node:os';
 
 /**
- * Prefer an explicit VITE_DEV_HOST, else the first private LAN IPv4, else localhost.
- * Phones on the same Wi‑Fi need the LAN address — emcainvitation.test does not resolve there.
+ * Local browsers open the Herd host from APP_URL.
+ * A phone on the same Wi-Fi needs VITE_DEV_HOST set to this computer's LAN address,
+ * because emcainvitation.test does not resolve there.
  */
-const lanHost = () => {
-    const fromEnv = process.env.VITE_DEV_HOST?.trim();
+const devHost = (env) => {
+    const fromEnv = env.VITE_DEV_HOST?.trim();
 
     if (fromEnv) {
         return fromEnv;
     }
 
-    for (const entries of Object.values(os.networkInterfaces())) {
-        for (const net of entries ?? []) {
-            if ((net.family === 'IPv4' || net.family === 4) && ! net.internal) {
-                return net.address;
-            }
-        }
+    try {
+        return new URL(env.APP_URL || 'https://emcainvitation.test').hostname;
+    } catch {
+        return 'localhost';
     }
-
-    return 'localhost';
 };
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), '');
-    const host = env.VITE_DEV_HOST?.trim() || lanHost();
+    const host = devHost(env);
 
     return {
         plugins: [
@@ -41,6 +37,7 @@ export default defineConfig(({ mode }) => {
             host: true,
             port: 5173,
             strictPort: true,
+            origin: `https://${host}:5173`,
             hmr: {
                 host,
             },

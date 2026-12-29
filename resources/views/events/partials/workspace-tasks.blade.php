@@ -32,22 +32,26 @@
                                     <span class="fw-semibold">{{ $task->title }}</span>
                                     <span class="text-body">{{ $task->due_on?->translatedFormat('j M Y') }} {{ $task->notes }}</span>
                                 </span>
-                                <div class="d-flex flex-wrap align-items-center gap-2">
-                                    <a class="btn btn-sm btn-light" href="{{ route('events.tasks.index', ['event' => $event, 'edit' => $task->getRouteKey()]) }}">
-                                        <i class="fi fi-rr-edit me-1" aria-hidden="true"></i>{{ __('Edit') }}
-                                    </a>
-                                    <form method="POST" action="{{ route('events.tasks.update', [$event, $task]) }}">
-                                        @csrf
-                                        @method('PATCH')
-                                        <input type="hidden" name="status" value="{{ $task->status === \App\TaskStatus::Done ? \App\TaskStatus::Open->value : \App\TaskStatus::Done->value }}">
-                                        <x-button variant="secondary">{{ $task->status === \App\TaskStatus::Done ? __('Mark open') : __('Mark done') }}</x-button>
-                                    </form>
-                                    <form method="POST" action="{{ route('events.tasks.destroy', [$event, $task]) }}" data-emca-confirm="{{ __('Remove this task?') }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger" type="submit"><i class="fi fi-rr-trash me-1" aria-hidden="true"></i>{{ __('Remove') }}</button>
-                                    </form>
-                                </div>
+                                <x-overflow-menu>
+                                    <li>
+                                        <a class="dropdown-item" href="{{ route('events.tasks.index', ['event' => $event, 'edit' => $task->getRouteKey()]) }}">{{ __('Edit') }}</a>
+                                    </li>
+                                    <li>
+                                        <form method="POST" action="{{ route('events.tasks.update', [$event, $task]) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="{{ $task->status === \App\TaskStatus::Done ? \App\TaskStatus::Open->value : \App\TaskStatus::Done->value }}">
+                                            <button class="dropdown-item" type="submit">{{ $task->status === \App\TaskStatus::Done ? __('Mark open') : __('Mark done') }}</button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form method="POST" action="{{ route('events.tasks.destroy', [$event, $task]) }}" data-emca-confirm="{{ __('Remove this task?') }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="dropdown-item text-danger" type="submit">{{ __('Remove') }}</button>
+                                        </form>
+                                    </li>
+                                </x-overflow-menu>
                             </div>
                         </div>
                     </div>

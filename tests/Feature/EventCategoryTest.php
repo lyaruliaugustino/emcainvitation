@@ -248,7 +248,7 @@ test('the event creation modal shows a live card preview and readonly host profi
     $host = User::factory()->create(['name' => 'Neema Mushi']);
 
     $this->actingAs($host)
-        ->get(route('dashboard'))
+        ->get(route('dashboard', ['new' => 1]))
         ->assertOk()
         ->assertSee('data-event-preview-form', false)
         ->assertSee('data-preview-card', false)
@@ -265,7 +265,7 @@ test('the event creation modal shows a live card preview and readonly host profi
         ->assertSee(__('Search templates'))
         ->assertSee(__('Live invitation preview'));
 
-    $response = $this->get(route('dashboard'));
+    $response = $this->get(route('dashboard', ['new' => 1]));
     $html = $response->getContent();
 
     expect(strpos($html, 'name="intent"'))

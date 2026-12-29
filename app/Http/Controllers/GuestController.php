@@ -20,7 +20,6 @@ use App\Models\PledgeTier;
 use App\PledgeStatus;
 use App\RsvpStatus;
 use App\Support\EventPledgeGate;
-use App\Support\EventSeatingBoard;
 use App\Support\RelatedEvents;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +52,8 @@ class GuestController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $guests->getCollection()->each(fn (Guest $guest) => $guest->setRelation('event', $event));
+
         $event->loadCount([
             'guests',
             'guests as attending_count' => fn ($query) => $query->where('rsvp_status', RsvpStatus::Attending),
@@ -67,6 +68,7 @@ class GuestController extends Controller
 
         if ($editKey !== '') {
             $editGuest = $event->guests()->where('public_id', $editKey)->first();
+            $editGuest?->setRelation('event', $event);
         }
 
         $modalQuery = $request->string('modal')->toString();
@@ -78,7 +80,6 @@ class GuestController extends Controller
             default => null,
         };
 
-        $seating = $event->moduleEnabled('seating') ? EventSeatingBoard::for($event) : null;
         $relatedEvents = RelatedEvents::forEvent($event);
         $fromQuery = $request->string('from_q')->trim()->toString();
         $fromEvent = $request->string('from_event')->trim()->toString();
@@ -98,24 +99,9 @@ class GuestController extends Controller
             'pickerGuests' => $picker['guests'],
             'pickerHasMore' => $picker['has_more'],
             'fromQuery' => $fromQuery,
-            'committeeGuests' => $event->guests()->orderBy('name')->get(['id', 'name', 'phone', 'gender']),
-            'guestGroups' => $event->guestGroups()->with('guests:id,name')->get(),
             'pledgeGate' => $pledgeGate,
-            'pledgeTiers' => $pledgeGate
-                ? $event->pledgeTiers()->orderBy('sort_order')->orderBy('id')->get()
-                : collect(),
             'openGuestModal' => $openGuestModal,
             'editGuest' => $editGuest,
-            'tables' => $seating['tables'] ?? collect(),
-            'unassigned' => $seating['unassigned'] ?? collect(),
-            'totalSeats' => $seating['totalSeats'] ?? 0,
-            'assignedSeats' => $seating['assignedSeats'] ?? 0,
-            'guestbookWishes' => $event->moduleEnabled('guestbook')
-                ? $event->wishes()->with(['guest:id,name'])->latest()->limit(50)->get()
-                : collect(),
-            'giftRegistryItems' => $event->moduleEnabled('gift_registry')
-                ? $event->giftRegistryItems()->with(['claims.guest:id,name'])->orderBy('sort_order')->orderBy('id')->get()
-                : collect(),
         ]);
     }
 

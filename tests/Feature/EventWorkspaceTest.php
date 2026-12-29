@@ -45,7 +45,7 @@ test('the new event form stays blank while another event is open', function () {
     ]);
 
     $page = $this->actingAs($host)
-        ->get(route('events.show', $event))
+        ->get(route('events.show', ['event' => $event, 'new' => 1]))
         ->assertOk()
         ->assertSee('Harusi ya Neema');
 

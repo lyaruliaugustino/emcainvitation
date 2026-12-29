@@ -17,7 +17,7 @@
             <a href="{{ route('become-host.create') }}" class="btn btn-sm btn-primary">{{ __('Become a host') }}</a>
         </div>
     @endif
-    <div class="row">
+    <div class="row emca-host-dashboard">
         <div class="col-sm-6 col-xl-4">
             <x-dashboard-stat icon="fi-sr-calendar" :value="number_format($stats['events'])" :label="__('Events')" :trend="$trends['events']" />
         </div>
@@ -47,14 +47,18 @@
                         <i class="fi fi-rr-wallet"></i>
                     </div>
                     <strong class="d-block emca-wallet-figure fw-bold mb-3">TZS {{ number_format(auth()->user()->wallet_balance) }}</strong>
-                    <div class="d-flex flex-wrap gap-2 mt-auto">
+                    <div class="d-flex flex-wrap gap-2 mt-auto align-items-center">
                         @if (auth()->user()->isLead())
                             <a href="{{ route('become-host.create') }}" class="btn btn-sm btn-white">{{ __('Become a host') }}</a>
                         @else
                             <a href="{{ route('wallet.index') }}#top-up" class="btn btn-sm btn-white">
                                 <i class="fi fi-rr-plus me-1"></i> {{ __('Top up') }}
                             </a>
-                            <a href="{{ route('packages.index') }}" class="btn btn-sm btn-outline-white">{{ __('Packages') }}</a>
+                            <x-overflow-menu button-class="btn btn-sm btn-white btn-icon">
+                                <li>
+                                    <a href="{{ route('packages.index') }}" class="dropdown-item">{{ __('Packages') }}</a>
+                                </li>
+                            </x-overflow-menu>
                         @endif
                     </div>
                 </div>

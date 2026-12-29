@@ -9,15 +9,15 @@ const initAppToggler = () => {
 		toggler.addEventListener("click", () => {
 			toggler.classList.toggle("active");
 
-			if (window.innerWidth >= 1191) {
+			if (window.innerWidth >= 1200) {
 				// Toggle the value between 'full' and 'mini'
-				const currentValue = document.documentElement.getAttribute("data-app-sidebar");
+				const currentValue = document.documentElement.getAttribute("data-app-sidebar") || "full";
 				document.documentElement.setAttribute(
 					"data-app-sidebar",
 					currentValue === "full" ? "mini" : "full"
 				);
 			} else {
-				// For <1191, toggle 'open' on the single menubar
+				// For <1200, toggle 'open' on the single menubar
 				appMenubars.classList.toggle("open");
 			}
 		});
@@ -237,9 +237,11 @@ function initSidebarMenu() {
 		}
 	});
 	
-	for (var nk = window.location,
-		o = $(".app-navbar .menubar a").filter(function(){
-		return this.href == nk;
+	jQuery('.app-navbar .menubar a.menu-link').removeClass('active');
+
+	var here = window.location.href.split('#')[0];
+	for (var o = $(".app-navbar .menubar a").filter(function(){
+		return this.href.split('#')[0] === here;
 	}).addClass("active").parent().addClass("active").parent().show().siblings('a').addClass("active open").parent().parent().show().siblings('a').addClass("open");;){
 		if (!o.is("li")) {
 			break;
@@ -457,8 +459,16 @@ function initSidebarPanel() {
 	});
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-    Waves.init();
+let bootedBody = null;
+
+const bootAdminChrome = () => {
+	if (bootedBody === document.body) {
+		return;
+	}
+
+	bootedBody = document.body;
+
+	Waves.init();
 	initAppToggler();
 	saerchList();
 	setElementHeight();
@@ -474,7 +484,10 @@ document.addEventListener("DOMContentLoaded", () => {
 	initBookmarks();
 	ThemeSwitcher();
 	initSidebarPanel();
-});
+};
+
+document.addEventListener("DOMContentLoaded", bootAdminChrome);
+document.addEventListener("emca:page-load", bootAdminChrome);
 
 
 $(document).ready(function () {

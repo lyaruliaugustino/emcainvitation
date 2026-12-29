@@ -6,10 +6,6 @@
     <span class="text-body-secondary">{{ $event->type->label() }} · {{ $event->status->label() }} · {{ __('Event details, card look and text positions in one place.') }}</span>
 @endsection
 
-@section('actions')
-    <x-event-back :href="route('events.show', $event)" :hint="__('Back to :title', ['title' => $event->title])" />
-@endsection
-
 @php
     $when = $event->event_date->timezone(config('app.timezone'))->translatedFormat('l, j F Y, g:i A');
     $templateData = $templates->mapWithKeys(fn ($template) => [$template->id => [
@@ -62,7 +58,27 @@
 
 @section('content')
     <style>
-        /* Same live card frame as the New event window; the pane only needs its own height here. */
+        /* Same live card frame as the New event window; the pane grows with the screen. */
+        #emcaDesignForm .emca-design-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        #emcaDesignForm .emca-design-form,
+        #emcaDesignForm .emca-design-live {
+            min-width: 0;
+        }
+
+        #emcaDesignForm .emca-design-live {
+            order: -1;
+        }
+
+        #emcaDesignForm .emca-design-live > .card {
+            margin-bottom: 0;
+        }
+
         #emcaDesignForm .emca-create-event-preview-pane {
             position: relative;
             display: flex;
@@ -71,20 +87,14 @@
             justify-content: center;
             width: 100%;
             min-width: 0;
-            height: min(34rem, 80vh);
-        }
-
-        @media (max-width: 1199.98px) {
-            #emcaDesignForm .emca-create-event-preview-pane {
-                height: min(70vw, 22rem);
-                min-height: 14rem;
-            }
+            height: min(calc(100dvh - 8rem), 54rem);
+            min-height: 30rem;
         }
 
         @media (max-width: 575.98px) {
             #emcaDesignForm .emca-create-event-preview-pane {
-                height: min(78vw, 18rem);
-                min-height: 12.5rem;
+                height: min(calc(100dvh - 11rem), 42rem);
+                min-height: 26rem;
             }
 
             #emcaDesignForm .emca-create-preview-toolbar {
@@ -93,14 +103,20 @@
         }
 
         @media (min-width: 1200px) {
+            #emcaDesignForm .emca-design-layout {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            }
+
             #emcaDesignForm .emca-design-live {
+                order: 0;
                 position: sticky;
                 top: 90px;
                 z-index: 2;
             }
 
             #emcaDesignForm .emca-create-event-preview-pane {
-                height: min(calc(100vh - 9rem), 50rem);
+                height: min(calc(100dvh - 9rem), 50rem);
+                min-height: 28rem;
             }
         }
     </style>
@@ -125,8 +141,8 @@
     >
         @csrf
         @method('PUT')
-        <div class="row">
-            <div class="col-xl-6 order-2 order-xl-1">
+        <div class="emca-design-layout">
+            <div class="emca-design-form">
                 <div class="card">
                     <div class="card-header">
                         <h2 class="card-title h6 mb-1">{{ __('Event details') }}</h2>
@@ -159,18 +175,24 @@
                         <h2 class="card-title h6 mb-1">{{ __('Artwork') }}</h2>
                         <small class="text-body">{{ __('Edit this event’s Canva card, bring the picture back, or pick one of your saved Canva templates.') }}</small>
                     </div>
-                    <div class="card-body d-flex flex-wrap gap-2">
+                    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
                         @if (auth()->user()->isLead())
                             <button type="button" class="btn btn-light" disabled><i class="fi fi-rr-palette me-1" aria-hidden="true"></i>{{ __('Open Canva') }}</button>
                         @else
                             <a href="{{ route('canva.event', $event) }}" class="btn btn-primary" data-emca-canva-open><i class="fi fi-rr-palette me-1" aria-hidden="true"></i>{{ __('Edit card in Canva') }}</a>
-                            @if (filled($event->card_design['canva_design_id'] ?? null) || filled($event->template?->canva_design_id))
-                                <form method="POST" action="{{ route('canva.event.import', $event) }}">
-                                    @csrf
-                                    <button type="submit" class="btn btn-light"><i class="fi fi-rr-download me-1" aria-hidden="true"></i>{{ __('Bring picture back') }}</button>
-                                </form>
-                            @endif
-                            <a href="{{ route('template-library.index', ['event' => $event, 'mine' => 1]) }}" class="btn btn-light"><i class="fi fi-rr-apps me-1" aria-hidden="true"></i>{{ __('Pick from my templates') }}</a>
+                            <x-overflow-menu>
+                                @if (filled($event->card_design['canva_design_id'] ?? null) || filled($event->template?->canva_design_id))
+                                    <li>
+                                        <form method="POST" action="{{ route('canva.event.import', $event) }}">
+                                            @csrf
+                                            <button type="submit" class="dropdown-item">{{ __('Bring picture back') }}</button>
+                                        </form>
+                                    </li>
+                                @endif
+                                <li>
+                                    <a href="{{ route('template-library.index', ['event' => $event, 'mine' => 1]) }}" class="dropdown-item">{{ __('Pick from my templates') }}</a>
+                                </li>
+                            </x-overflow-menu>
                         @endif
                         @error('canva')<div class="invalid-feedback d-block w-100">{{ $message }}</div>@enderror
                     </div>
@@ -196,7 +218,7 @@
                     <div class="card-body">
                         <div class="row g-3 mb-3">
                             @foreach (['paper' => __('Paper colour'), 'ink' => __('Text colour'), 'accent' => __('Accent colour')] as $colorField => $colorLabel)
-                                <div class="col-4">
+                                <div class="col-12 col-sm-4">
                                     <label class="form-label" for="design-{{ $colorField }}">{{ $colorLabel }}</label>
                                     <input type="color" class="form-control form-control-color w-100 @error($colorField) is-invalid @enderror" id="design-{{ $colorField }}" name="{{ $colorField }}" value="{{ old($colorField, $design[$colorField]) }}" required>
                                     @error($colorField)<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -319,9 +341,13 @@
                 </div>
             </div>
 
-            <div class="col-xl-6 order-1 order-xl-2">
-                <div class="emca-design-live mb-4">
-                    <p class="text-body small mb-2"><i class="fi fi-rr-eye me-1"></i> {{ __('Live preview — drag text to place or resize it. Guests see the same layout.') }}</p>
+            <div class="emca-design-live">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h6 mb-1">{{ __('Live preview') }}</h2>
+                        <small class="text-body">{{ __('Live preview — drag text to place or resize it. Guests see the same layout.') }}</small>
+                    </div>
+                    <div class="card-body px-2 px-sm-3">
                     @unless (auth()->user()->isLead())
                         <div class="alert alert-warning small py-2 mb-2 d-none" role="status" aria-live="polite" data-designer-overlap-notice>
                             <i class="fi fi-rr-info me-1"></i> {{ __('Some text on this card overlapped, so the positions were set to the standard layout, the same as a new event. Save to keep it.') }}
@@ -358,6 +384,7 @@
                             <button type="submit" class="btn btn-sm btn-primary" name="intent" value="draft"><i class="fi fi-rr-disk me-1"></i> {{ __('Save') }}</button>
                         </x-slot:actions>
                     </x-live-card-preview>
+                    </div>
                 </div>
             </div>
         </div>

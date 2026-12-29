@@ -12,12 +12,11 @@ use App\Models\TopUpRequest;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\RsvpStatus;
+use App\Support\MonthBuckets;
 use App\TopUpStatus;
 use App\UserRole;
 use App\WalletEntryType;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Collection;
 
 class DashboardController extends Controller
 {
@@ -59,21 +58,35 @@ class DashboardController extends Controller
             ])
             ->values();
 
-        $eventsByMonth = $this->countByMonth(Event::query()->where('created_at', '>=', $monthStart)->get(['created_at']));
-        $guestsByMonth = $this->countByMonth(Guest::query()->where('created_at', '>=', $monthStart)->get(['created_at']));
-        $attendingByMonth = $this->countByMonth(Guest::query()->where('created_at', '>=', $monthStart)->where('rsvp_status', RsvpStatus::Attending)->get(['created_at']));
-        $hostsByMonth = $this->countByMonth(User::query()->where('role', UserRole::Host)->where('created_at', '>=', $monthStart)->get(['created_at']));
-        $demosByMonth = $this->countByMonth(DemoRequest::query()->where('created_at', '>=', $monthStart)->get(['created_at']));
+        $eventsByMonth = MonthBuckets::counts(Event::query()->where('created_at', '>=', $monthStart));
+        $guestsByMonth = MonthBuckets::counts(Guest::query()->where('created_at', '>=', $monthStart));
+        $attendingByMonth = MonthBuckets::counts(Guest::query()->where('created_at', '>=', $monthStart)->where('rsvp_status', RsvpStatus::Attending));
+        $hostsByMonth = MonthBuckets::counts(User::query()->where('role', UserRole::Host)->where('created_at', '>=', $monthStart));
+        $demosByMonth = MonthBuckets::counts(DemoRequest::query()->where('created_at', '>=', $monthStart));
 
+        $ledgerMonth = MonthBuckets::expression('created_at');
         $ledger = WalletTransaction::query()
             ->where('created_at', '>=', $monthStart)
-            ->get(['type', 'amount', 'created_at'])
-            ->groupBy(fn (WalletTransaction $entry): string => $entry->created_at->format('Y-m'));
+            ->selectRaw("{$ledgerMonth} as ym, type, coalesce(sum(amount), 0) as total")
+            ->groupByRaw("{$ledgerMonth}, type")
+            ->get()
+            ->groupBy('ym');
 
         $months = collect(range(0, 5))->map(function (int $offset) use ($monthStart, $eventsByMonth, $guestsByMonth, $attendingByMonth, $hostsByMonth, $demosByMonth, $ledger): array {
             $month = $monthStart->copy()->addMonths($offset);
             $key = $month->format('Y-m');
             $entries = $ledger[$key] ?? collect();
+            $typeTotal = function (WalletEntryType $type) use ($entries): int {
+                $row = $entries->first(function (WalletTransaction $entry) use ($type): bool {
+                    $value = $entry->type instanceof WalletEntryType
+                        ? $entry->type
+                        : WalletEntryType::tryFrom((string) $entry->type);
+
+                    return $value === $type;
+                });
+
+                return (int) ($row?->getAttribute('total') ?? 0);
+            };
 
             return [
                 'label' => $month->translatedFormat('M'),
@@ -82,10 +95,10 @@ class DashboardController extends Controller
                 'attending' => (int) ($attendingByMonth[$key] ?? 0),
                 'hosts' => (int) ($hostsByMonth[$key] ?? 0),
                 'demos' => (int) ($demosByMonth[$key] ?? 0),
-                'package_sales' => (int) -$entries->where('type', WalletEntryType::PackagePurchase)->sum('amount'),
-                'message_charges' => (int) -$entries->where('type', WalletEntryType::MessageCharge)->sum('amount'),
-                'top_ups' => (int) $entries->where('type', WalletEntryType::TopUp)->sum('amount'),
-                'subscriptions' => (int) -$entries->where('type', WalletEntryType::Subscription)->sum('amount'),
+                'package_sales' => -$typeTotal(WalletEntryType::PackagePurchase),
+                'message_charges' => -$typeTotal(WalletEntryType::MessageCharge),
+                'top_ups' => $typeTotal(WalletEntryType::TopUp),
+                'subscriptions' => -$typeTotal(WalletEntryType::Subscription),
             ];
         });
 
@@ -219,15 +232,6 @@ class DashboardController extends Controller
             ],
             'period' => now()->startOfMonth()->translatedFormat('D, M d, Y').' – '.now()->endOfMonth()->translatedFormat('D, M d, Y'),
         ]);
-    }
-
-    /**
-     * @param  Collection<int, Model>  $records
-     * @return Collection<string, int>
-     */
-    private function countByMonth(Collection $records): Collection
-    {
-        return $records->countBy(fn (Model $record): string => $record->created_at->format('Y-m'));
     }
 
     private function percentChange(int $current, int $previous): int

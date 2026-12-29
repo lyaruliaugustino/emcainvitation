@@ -61,17 +61,23 @@
                                 <span>{{ trans_choice(':count event|:count events', $package->events_count) }}</span>
                                 <strong>TZS {{ number_format((int) $package->revenue) }}</strong>
                             </div>
-                            <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-sm btn-light flex-fill" data-bs-toggle="modal" data-bs-target="#packageModal"
-                                    data-emca-action="{{ route('admin.packages.update', $package) }}"
-                                    data-emca-fill="{{ json_encode(['_method' => 'PUT', 'modal_title' => __('Edit :name', ['name' => $package->name]), 'name' => $package->name, 'summary' => $package->summary, 'guest_limit' => $package->guest_limit, 'price' => $package->price, 'channel' => $package->channel->value, 'reminder_rounds' => $package->reminder_rounds, 'includes_thanks' => $package->includes_thanks, 'includes_pledges' => $package->includes_pledges, 'is_featured' => $package->is_featured, 'is_active' => $package->is_active, 'sort_order' => $package->sort_order]) }}">
-                                    <i class="fi fi-rr-edit me-1"></i> {{ __('Edit') }}
-                                </button>
-                                <form method="POST" action="{{ route('admin.packages.destroy', $package) }}" data-emca-confirm="{{ $package->events_count > 0 ? __('Events already use :name. It will be hidden from hosts instead of deleted. Continue?', ['name' => $package->name]) : __('Delete :name?', ['name' => $package->name]) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-light text-danger" aria-label="{{ __('Delete') }}"><i class="fi fi-rr-trash"></i></button>
-                                </form>
+                            <div class="d-flex justify-content-end">
+                                <x-overflow-menu>
+                                    <li>
+                                        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#packageModal"
+                                            data-emca-action="{{ route('admin.packages.update', $package) }}"
+                                            data-emca-fill="{{ json_encode(['_method' => 'PUT', 'modal_title' => __('Edit :name', ['name' => $package->name]), 'name' => $package->name, 'summary' => $package->summary, 'guest_limit' => $package->guest_limit, 'price' => $package->price, 'channel' => $package->channel->value, 'reminder_rounds' => $package->reminder_rounds, 'includes_thanks' => $package->includes_thanks, 'includes_pledges' => $package->includes_pledges, 'is_featured' => $package->is_featured, 'is_active' => $package->is_active, 'sort_order' => $package->sort_order]) }}">
+                                            {{ __('Edit') }}
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <form method="POST" action="{{ route('admin.packages.destroy', $package) }}" data-emca-confirm="{{ $package->events_count > 0 ? __('Events already use :name. It will be hidden from hosts instead of deleted. Continue?', ['name' => $package->name]) : __('Delete :name?', ['name' => $package->name]) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="dropdown-item text-danger">{{ __('Delete') }}</button>
+                                        </form>
+                                    </li>
+                                </x-overflow-menu>
                             </div>
                         </div>
                     </div>

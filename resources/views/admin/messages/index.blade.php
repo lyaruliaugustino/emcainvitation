@@ -9,39 +9,15 @@
 @endsection
 
 @section('content')
-    <div class="row">
-        <div class="col-6 col-md-4">
-            <div class="card emca-kpi">
-                <div class="card-body d-flex align-items-center gap-3">
-                    <span class="emca-kpi-icon"><i class="fi fi-rr-paper-plane"></i></span>
-                    <div class="min-w-0">
-                        <span class="d-block text-body text-sm">{{ __('Messages') }}</span>
-                        <strong class="d-block fs-5 text-dark text-truncate">{{ number_format($totals['messages']) }}</strong>
-                    </div>
-                </div>
-            </div>
+    <div class="row mb-4">
+        <div class="col-sm-6 col-md-4">
+            <x-dashboard-stat icon="fi-sr-paper-plane" tone="dark" :value="number_format($totals['messages'])" :label="__('Messages')" />
         </div>
-        <div class="col-6 col-md-4">
-            <div class="card emca-kpi">
-                <div class="card-body d-flex align-items-center gap-3">
-                    <span class="emca-kpi-icon is-soft"><i class="fi fi-rr-box-open"></i></span>
-                    <div class="min-w-0">
-                        <span class="d-block text-body text-sm">{{ __('Covered by a package') }}</span>
-                        <strong class="d-block fs-5 text-dark text-truncate">{{ number_format($totals['covered']) }}</strong>
-                    </div>
-                </div>
-            </div>
+        <div class="col-sm-6 col-md-4">
+            <x-dashboard-stat icon="fi-sr-box" tone="soft" :value="number_format($totals['covered'])" :label="__('Covered by a package')" />
         </div>
-        <div class="col-6 col-md-4">
-            <div class="card emca-kpi">
-                <div class="card-body d-flex align-items-center gap-3">
-                    <span class="emca-kpi-icon is-dark"><i class="fi fi-rr-coins"></i></span>
-                    <div class="min-w-0">
-                        <span class="d-block text-body text-sm">{{ __('Charged to wallets') }}</span>
-                        <strong class="d-block fs-5 text-dark text-truncate">TZS {{ number_format($totals['charged']) }}</strong>
-                    </div>
-                </div>
-            </div>
+        <div class="col-sm-6 col-md-4">
+            <x-dashboard-stat icon="fi-sr-coins" tone="grey" prefix="TZS" :value="number_format($totals['charged'])" :label="__('Charged to wallets')" />
         </div>
     </div>
 

@@ -15,13 +15,17 @@
     @if (! empty($pendingCanva))
         <div class="alert alert-primary d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
             <span>{{ __('You have Canva artwork ready to save into your templates.') }}</span>
-            <div class="d-flex flex-wrap gap-2">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
                 <a href="{{ route('template-library.canva.create') }}" class="btn btn-sm btn-light">{{ __('Save to my templates') }}</a>
-                <form method="POST" action="{{ route('template-library.canva.discard') }}">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-outline-light">{{ __('Cancel') }}</button>
-                </form>
+                <x-overflow-menu>
+                    <li>
+                        <form method="POST" action="{{ route('template-library.canva.discard') }}" data-emca-confirm="{{ __('Discard this Canva artwork?') }}">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="dropdown-item">{{ __('Cancel') }}</button>
+                        </form>
+                    </li>
+                </x-overflow-menu>
             </div>
         </div>
     @endif
@@ -52,8 +56,8 @@
 
     @php
         $showCanvaTemplate = ! $mineOnly && $activeCategory === null && ($search === '' || str_contains(mb_strtolower($search), 'canva'));
-        $mine = $templates->filter->isHostCard();
-        $catalog = $mineOnly ? collect() : $templates->reject->isHostCard();
+        $mine = $mineOnly ? $templates->getCollection() : $mineTemplates;
+        $catalog = $mineOnly ? collect() : $templates->getCollection();
     @endphp
     <div class="emca-template-fold" id="template-cards">
     @if ($mine->isNotEmpty())
@@ -89,6 +93,9 @@
     </div>
     @if ($catalog->count() > 6)
         @include('partials.view-more', ['id' => 'template-library-more', 'open' => false, 'class' => 'emca-fold-bar d-flex justify-content-center my-4'])
+    @endif
+    @if ($templates->hasPages())
+        <div class="mt-3">{{ $templates->links('pagination::bootstrap-5') }}</div>
     @endif
     </div>
 @endsection
