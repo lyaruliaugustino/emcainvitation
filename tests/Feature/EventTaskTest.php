@@ -38,7 +38,7 @@ test('a task due date cannot be before today', function () {
             'title' => 'Call the hall',
             'due_on' => now()->subDay()->toDateString(),
         ])
-        ->assertRedirect(route('events.tasks.index', $event))
+        ->assertRedirect(route('events.tasks.index', ['event' => $event, 'modal' => 'add']))
         ->assertSessionHasErrors('due_on');
 
     expect($event->tasks()->count())->toBe(0);
@@ -55,7 +55,7 @@ test('a host can edit and save a task', function () {
     ]);
 
     $this->actingAs($host)
-        ->get(route('events.tasks.index', $event))
+        ->get(route('events.tasks.index', ['event' => $event, 'edit' => $task->getRouteKey()]))
         ->assertOk()
         ->assertSee('data-emca-confirm="'.e(__('Remove this task?')).'"', false)
         ->assertSee(__('Save task'), false);

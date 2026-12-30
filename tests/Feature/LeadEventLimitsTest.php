@@ -106,7 +106,7 @@ test('a lead cannot add an eleventh guest', function () {
             'name' => 'Extra Guest',
             'party_size' => 1,
         ])
-        ->assertRedirect(route('events.guests.index', $event))
+        ->assertRedirect(route('events.guests.index', ['event' => $event, 'modal' => 'add']))
         ->assertSessionHasErrors('name');
 
     expect($event->guests()->count())->toBe(10);

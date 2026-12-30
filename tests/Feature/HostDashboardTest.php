@@ -83,9 +83,10 @@ test('guests must sign in to browse the panel template library', function () {
     $this->get(route('template-library.index'))->assertRedirect(route('login'));
 });
 
-test('the dashboard shows the two newest events with the latest first', function () {
+test('the dashboard shows the twelve newest events with the latest first', function () {
     $host = User::factory()->create();
     Event::factory()->for($host)->create(['title' => 'First gathering']);
+    Event::factory()->for($host)->count(10)->create();
     Event::factory()->for($host)->create(['title' => 'Second gathering']);
     Event::factory()->for($host)->create(['title' => 'Third gathering']);
 

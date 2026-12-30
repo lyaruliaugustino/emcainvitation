@@ -38,7 +38,7 @@ test('a host can edit and save a vendor', function () {
     ]);
 
     $this->actingAs($host)
-        ->get(route('events.vendors.index', $event))
+        ->get(route('events.vendors.index', ['event' => $event, 'edit' => $vendor->getRouteKey()]))
         ->assertOk()
         ->assertSee('data-emca-confirm="'.e(__('Remove this vendor?')).'"', false)
         ->assertSee(__('Save vendor'), false);

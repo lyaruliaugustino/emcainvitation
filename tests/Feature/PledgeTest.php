@@ -42,7 +42,7 @@ test('a host can edit and save a pledge', function () {
     ]);
 
     $this->actingAs($host)
-        ->get(route('events.pledges.index', $event))
+        ->get(route('events.pledges.index', ['event' => $event, 'edit' => $pledge->getRouteKey()]))
         ->assertOk()
         ->assertSee('data-emca-confirm="'.e(__('Remove this pledge?')).'"', false)
         ->assertSee(__('Save pledge'), false);

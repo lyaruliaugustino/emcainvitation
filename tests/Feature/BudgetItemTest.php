@@ -34,7 +34,7 @@ test('a host can edit and save a budget line', function () {
     ]);
 
     $this->actingAs($host)
-        ->get(route('events.budget.index', $event))
+        ->get(route('events.budget.index', ['event' => $event, 'edit' => $item->getRouteKey()]))
         ->assertOk()
         ->assertSee('data-emca-confirm="'.e(__('Remove this budget line?')).'"', false)
         ->assertSee(__('Save budget line'), false);
