@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#940000">
-        <title>{{ __('Returning to Emca') }} | {{ config('app.name') }}</title>
+        <title>{{ __('Returning to Jumuika Pass') }} | {{ config('app.product_name') }}</title>
         <link rel="stylesheet" href="{{ asset('admin/assets/css/emca-ajax.css') }}?v={{ filemtime(public_path('admin/assets/css/emca-ajax.css')) }}">
     </head>
     <body>
@@ -18,7 +18,7 @@
         <main style="font-family: system-ui, sans-serif; max-width: 28rem; margin: 3rem auto; padding: 1rem; text-align: center;">
             <p>{{ $status ?: __('Your Canva card is ready.') }}</p>
             <p>
-                <a href="{{ $nextUrl }}" data-canva-continue>{{ __('Continue in Emca') }}</a>
+                <a href="{{ $nextUrl }}" data-canva-continue>{{ __('Continue in Jumuika Pass') }}</a>
             </p>
         </main>
         <script>

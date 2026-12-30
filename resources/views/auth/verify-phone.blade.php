@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', __('Verify your phone').' | '.config('app.name'))
+@section('title', __('Verify your phone').' | '.config('app.product_name'))
 @section('heading', __('Verify your phone'))
 @section('subheading', __('We sent a 6-digit code by SMS to :phone. Enter it to activate your account.', ['phone' => \App\Support\TanzanianPhone::toLocal($phone)]))
 

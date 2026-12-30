@@ -18,8 +18,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
         <meta name="theme-color" content="#940000">
-        <meta name="description" content="{{ __('Emca designs digital invitation cards, tracks replies, and checks guests in with a code that works once.') }}">
-        <title>@yield('title', config('app.name'))</title>
+        <meta name="description" content="{{ __('Jumuika Pass designs digital invitation cards, tracks replies, and checks guests in with a code that works once.') }}">
+        <title>@yield('title', config('app.product_name'))</title>
         @include('layouts.partials.favicon')
         <link rel="stylesheet" href="{{ $insectra }}/css/bootstrap.min.css">
         <link rel="stylesheet" href="{{ asset($themeStyles) }}?v={{ filemtime(public_path($themeStyles)) }}">
@@ -174,7 +174,7 @@
                             <div class="row gx-4">
                                 <div class="footer-column col-lg-3 col-md-6">
                                     <div class="footer-widget about-widget wow fadeInUp" data-wow-delay="200ms">
-                                        <div class="h4 widget-title">{{ config('app.name') }}</div>
+                                        <div class="h4 widget-title">{{ config('app.product_name') }}</div>
                                         <div class="widget-content">
                                             <div class="text">{{ __('Digital invitation cards for weddings, send-offs, kitchen parties, and the guest lists you need to count. Replies, pledges, and check-in stay together.') }}</div>
                                             <x-site-button :href="route('home').'#demo'">{{ __('Book a demo') }}</x-site-button>
@@ -248,7 +248,7 @@
                         </div>
                         <div class="footer-bottom">
                             <div class="inner-container">
-                                <p class="copyright-text">&copy; {{ now()->year }} {{ config('app.name') }}. {{ __('All rights reserved.') }}</p>
+                                <p class="copyright-text">&copy; {{ now()->year }} {{ config('app.product_name') }}. {{ __('All rights reserved.') }}</p>
                                 <ul class="footer-nav">
                                     <li><a href="{{ route('privacy') }}">{{ __('Privacy policy') }}</a></li>
                                     <li><a href="{{ route('terms') }}">{{ __('Terms and conditions') }}</a></li>

@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', __('Create an account').' | '.config('app.name'))
+@section('title', __('Create an account').' | '.config('app.product_name'))
 @section('heading', __('Create an account'))
 @section('subheading', __('Sign up to start a guest list.'))
 

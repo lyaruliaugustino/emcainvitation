@@ -44,14 +44,14 @@
                         <span class="badge bg-primary-subtle text-primary">{{ __(':percent% replied', ['percent' => $analytics->rsvpRate]) }}</span>
                     </div>
                     <div class="card-body">
-                        <div class="row align-items-center">
-                            <div class="col-sm-6">
-                                <div class="maxw-250px ratio ratio-1x1 mx-auto">
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <div style="flex: 1 1 8.5rem;">
+                                <div class="ratio ratio-1x1 mx-auto" style="max-width: 11rem;">
                                     <canvas data-emca-chart="replies" data-emca-kind="doughnut" data-emca-style="thin"></canvas>
                                 </div>
                             </div>
-                            <div class="col-sm-6">
-                                <div class="d-grid gap-3 mt-3 mt-sm-0">
+                            <div style="flex: 1 1 10.5rem;">
+                                <div class="d-grid gap-3">
                                     @foreach ($rsvpLegend as $status)
                                         <a href="{{ $status['href'] }}" class="d-flex gap-1 align-items-center mx-1 text-decoration-none text-body">
                                             <i class="fa fa-circle text-2xs me-1" data-emca-swatch="{{ $loop->index }}"></i>
@@ -76,7 +76,10 @@
                         </div>
                         <div class="card-body pb-0">
                             <div data-emca-chart="checkIn" data-emca-kind="gauge" class="emca-gauge"></div>
-                            <p class="text-center mb-0">{{ __(':checked of :total attending guests are checked in.', ['checked' => number_format($analytics->checkedIn), 'total' => number_format($analytics->attending)]) }}</p>
+                            <p class="text-center mb-0">{{ __(':checked of :total attending guests are checked in.', ['checked' => number_format($analytics->attendingCheckedIn), 'total' => number_format($analytics->attending)]) }}</p>
+                            @if ($analytics->checkedIn > $analytics->attendingCheckedIn)
+                                <p class="text-center small text-body-secondary mb-0">{{ __('Arrived without replying yes: :count', ['count' => number_format($analytics->checkedIn - $analytics->attendingCheckedIn)]) }}</p>
+                            @endif
                         </div>
                         <div class="card-footer border-0">
                             <a href="{{ $attendingUrl }}" class="btn btn-sm btn-outline-primary w-100">

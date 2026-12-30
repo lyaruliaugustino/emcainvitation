@@ -1,6 +1,6 @@
 @extends('layouts.marketing')
 
-@section('title', __('Privacy policy').' | '.config('app.name'))
+@section('title', __('Privacy policy').' | '.config('app.product_name'))
 
 @section('content')
     @include('layouts.partials.breadcrumb', ['title' => __('Privacy policy'), 'lead' => __('What we collect, why we keep it, and who can see it.'), 'photo' => 'page-titles/privacy.jpg'])
@@ -11,15 +11,15 @@
                 <div class="col-lg-9">
                     <div class="emca-panel emca-prose wow fadeInUp" data-wow-delay="200ms">
                         <p class="emca-prose-meta">{{ __('Last updated: :date', ['date' => $updatedAt->translatedFormat('j F Y')]) }}</p>
-                        <p>{{ __('This policy explains how Emca collects, uses, and protects personal information when you visit our website, run an event as a host, or open an invitation card as a guest. We handle personal information in line with the Personal Data Protection Act, 2022 of the United Republic of Tanzania.') }}</p>
+                        <p>{{ __('This policy explains how Jumuika Pass collects, uses, and protects personal information when you visit our website, run an event as a host, or open an invitation card as a guest. We handle personal information in line with the Personal Data Protection Act, 2022 of the United Republic of Tanzania.') }}</p>
 
                         <h2>{{ __('Who we are') }}</h2>
-                        <p>{{ __('Emca runs this platform from :address, Tanzania. For host accounts and demo requests, Emca decides how the information is used. For guest lists, the host decides who is invited and what is recorded, and Emca processes that information on the host\'s behalf.', ['address' => config('emca.support_address')]) }}</p>
+                        <p>{{ __('EmCa Technologies runs this platform from :address, Tanzania. For host accounts and demo requests, EmCa Technologies decides how the information is used. For guest lists, the host decides who is invited and what is recorded, and EmCa Technologies processes that information on the host\'s behalf.', ['address' => config('emca.support_address')]) }}</p>
 
                         <h2>{{ __('Information we collect') }}</h2>
                         <p>{{ __('We collect only what is needed to run an event:') }}</p>
                         <ul>
-                            <li>{{ __('Host accounts: first name, last name, phone number, email address, and password. Passwords are stored in scrambled (hashed) form, so nobody at Emca can read them.') }}</li>
+                            <li>{{ __('Host accounts: first name, last name, phone number, email address, and password. Passwords are stored in scrambled (hashed) form, so nobody at Jumuika Pass can read them.') }}</li>
                             <li>{{ __('Events: the title, type, hosts\' names, date, venue, card design, and any details the host adds.') }}</li>
                             <li>{{ __('Guest lists: guest names, phone numbers, email addresses, replies, party size, notes, card numbers, and the time a card was used at the door.') }}</li>
                             <li>{{ __('Planning records: pledges and contributions (contributor name, phone number, amount, and status), budget items, tasks, and vendor details such as name, category, phone number, and price.') }}</li>
@@ -40,7 +40,7 @@
                         <p>{{ __('We do not sell personal information, and we do not use guest lists to market our own services.') }}</p>
 
                         <h2>{{ __('Who can see it') }}</h2>
-                        <p>{{ __('That information is visible to the host who created the event and to Emca administrators. A guest can open only the card sent to them. A public listing shows the title, hosts, date, and venue when the host chooses to publish it.') }}</p>
+                        <p>{{ __('That information is visible to the host who created the event and to Jumuika Pass administrators. A guest can open only the card sent to them. A public listing shows the title, hosts, date, and venue when the host chooses to publish it.') }}</p>
                         <p>{{ __('Messages prepared in the platform are logged so the host can see what was ready to send. Delivery still happens through WhatsApp or the phone\'s SMS app.') }} {{ __('Once a message leaves the platform, WhatsApp and your mobile network handle it under their own privacy policies.') }}</p>
                         <p>{{ __('We also rely on a small number of service providers to run the platform, such as our hosting provider and the services that deliver web fonts and the QR code tool to your browser. They receive only what they need to provide that service, such as your IP address. We share information with authorities only when the law requires it.') }}</p>
 
@@ -66,7 +66,7 @@
                         <p>{{ __('We may keep some records longer when the law requires it, for example for accounting.') }}</p>
 
                         <h2>{{ __('How we protect information') }}</h2>
-                        <p>{{ __('Passwords are hashed, each invitation link uses a long random code that is hard to guess, and only the host and Emca administrators can open an event\'s records. Check-in codes work once, so a forwarded card cannot be used twice at the door. No system is completely secure, so please tell us straight away if you think your account has been misused.') }}</p>
+                        <p>{{ __('Passwords are hashed, each invitation link uses a long random code that is hard to guess, and only the host and Jumuika Pass administrators can open an event\'s records. Check-in codes work once, so a forwarded card cannot be used twice at the door. No system is completely secure, so please tell us straight away if you think your account has been misused.') }}</p>
 
                         <h2>{{ __('Your rights') }}</h2>
                         <p>{{ __('Under Tanzanian data protection law you can ask us to:') }}</p>

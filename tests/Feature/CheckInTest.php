@@ -156,7 +156,7 @@ test('a different card, a partial number, or a name does not admit a guest', fun
     'the invitation link buried in other text' => 'Card EM-100111 https://example.test/i/not-a-real-token',
 ]);
 
-test('opening the same door link twice does not check the guest in twice', function () {
+test('opening a card link shows the guest without checking them in', function () {
     $host = User::factory()->create();
     $event = Event::factory()->for($host)->create();
     $guest = Guest::factory()->for($event)->create(['name' => 'Asha Mushi']);
@@ -164,24 +164,51 @@ test('opening the same door link twice does not check the guest in twice', funct
     $this->actingAs($host)
         ->get(route('check-ins.scan', $guest->token))
         ->assertOk()
-        ->assertSee(__('Checked in'))
-        ->assertSee('data-door-result="verified"', false)
-        ->assertSee(__(':name is checked in. Card :serial cannot be used again.', [
-            'name' => $guest->name,
-            'serial' => $guest->serial,
-        ]), false);
+        ->assertSee('Asha Mushi')
+        ->assertSee('action="'.route('events.check-ins.store', $event).'"', false)
+        ->assertSee('name="code" value="'.$guest->serial.'"', false);
 
-    $checkedInAt = $guest->refresh()->checked_in_at;
+    expect($guest->refresh()->checked_in_at)->toBeNull();
+});
 
-    $this->travel(5)->minutes();
+test('a card link for a guest who is already in offers no check-in button', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->for($host)->create();
+    $guest = Guest::factory()->for($event)->create(['checked_in_at' => now()]);
 
-    $this->get(route('check-ins.scan', $guest->token))
+    $this->actingAs($host)
+        ->get(route('check-ins.scan', $guest->token))
         ->assertOk()
         ->assertSee(__('Already used'))
-        ->assertSee('data-door-result="denied"', false);
+        ->assertDontSee('action="'.route('events.check-ins.store', $event).'"', false);
+});
 
-    expect($guest->refresh()->checked_in_at->equalTo($checkedInAt))->toBeTrue()
-        ->and($event->guests()->whereNotNull('checked_in_at')->count())->toBe(1);
+test('a card link is not found when check-in is off or the event belongs to another host', function (bool $ownEvent, bool $checkInOn) {
+    $host = User::factory()->create();
+    $event = Event::factory()->for($ownEvent ? $host : User::factory()->create())->create([
+        'enabled_modules' => ['check_in' => $checkInOn],
+    ]);
+    $guest = Guest::factory()->for($event)->create();
+
+    $this->actingAs($host)
+        ->get(route('check-ins.scan', $guest->token))
+        ->assertNotFound();
+})->with([
+    'check-in off' => [true, false],
+    'another host' => [false, true],
+]);
+
+test('the host door refuses a card that is not issued yet', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->for($host)->create();
+    $guest = Guest::factory()->for($event)->create(['card_issued_at' => null]);
+
+    $this->actingAs($host)
+        ->post(route('events.check-ins.store', $event), ['code' => $guest->serial])
+        ->assertRedirect(route('events.door', $event))
+        ->assertSessionHas('check_in', 'denied');
+
+    expect($guest->refresh()->checked_in_at)->toBeNull();
 });
 
 test('the door shows a verification or denial alert', function () {

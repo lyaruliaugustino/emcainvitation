@@ -39,7 +39,7 @@ class PaymentIntentController extends Controller
 
     public function simulate(Request $request, string $reference, VerifyPaymentIntent $verifyPaymentIntent): RedirectResponse
     {
-        abort_unless(config('emca.payments.provider') === 'simulated', 404);
+        abort_unless(config('emca.payments.provider') === 'simulated' && ! app()->isProduction(), 404);
 
         $intent = PaymentIntent::query()->where('provider_reference', $reference)->firstOrFail();
 

@@ -24,6 +24,7 @@
 ])
 
 @php
+    $backgroundUrl = $compact ? \App\Models\InvitationTemplate::thumbnailUrl($design['background_url']) : $design['background_url'];
     $portraitSlot = $design['portrait_slot'] ?? null;
     $portraitUrl = $design['portrait_url'] ?? null;
     $showsPortrait = is_array($portraitSlot) && filled($portraitUrl);
@@ -74,7 +75,7 @@
 
 <article
     {{ $attributes->class(['jp-card', 'jp-card--'.$design['layout']->value, 'jp-card--compact' => $compact, 'jp-card--has-photo' => $showsPortrait, 'jp-card--scene' => $scene !== null && ! $placed, 'jp-card--scene-'.$scene => $scene !== null && ! $placed, 'jp-card--placed' => $placed]) }}
-    style="--jp-paper: {{ $design['paper'] }}; --jp-ink: {{ $design['ink'] }}; --jp-accent: {{ $design['accent'] }}; --jp-font: {{ $design['font']->family() }};@if ($design['background_url']) --jp-bg: url('{{ $design['background_url'] }}');@endif @if (is_array($photoBox)) --photo-copy: {{ $photoBox['copy'] }};@endif"
+    style="--jp-paper: {{ $design['paper'] }}; --jp-ink: {{ $design['ink'] }}; --jp-accent: {{ $design['accent'] }}; --jp-font: {{ $design['font']->family() }};@if ($backgroundUrl) --jp-bg: url('{{ $backgroundUrl }}');@endif @if (is_array($photoBox)) --photo-copy: {{ $photoBox['copy'] }};@endif"
 >
     <div class="jp-card__frame" aria-hidden="true"></div>
     <svg class="jp-card__bloom jp-card__bloom--north" viewBox="48 0 74 62" aria-hidden="true">

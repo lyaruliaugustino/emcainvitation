@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', __('Choose a new password').' | '.config('app.name'))
+@section('title', __('Choose a new password').' | '.config('app.product_name'))
 @section('heading', __('Choose a new password'))
 @section('subheading', __('Enter the code we sent by SMS to :phone, then your new password.', ['phone' => $maskedPhone]))
 

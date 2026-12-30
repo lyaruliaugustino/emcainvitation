@@ -1,6 +1,6 @@
 @extends('layouts.marketing')
 
-@section('title', __('Features').' | '.config('app.name'))
+@section('title', __('Features').' | '.config('app.product_name'))
 
 @section('content')
     @include('layouts.partials.breadcrumb', ['title' => __('Features'), 'photo' => 'page-titles/features.jpg'])
@@ -18,7 +18,7 @@
                         <div class="h6 sub-title">{{ __('What hosts use') }}</div>
                         <h2 class="h2 title char-animation">{{ __('Everything a host needs from a digital invitation') }}</h2>
                     </div>
-                    <p class="text">{{ __('Hosts already send cards on WhatsApp and collect pledges by phone, then worry that a forwarded photo will be used at the gate. Emca keeps the guest list, the messages, and the pledges in one place, and gives each guest a number that can be scanned once.') }}</p>
+                    <p class="text">{{ __('Hosts already send cards on WhatsApp and collect pledges by phone, then worry that a forwarded photo will be used at the gate. Jumuika Pass keeps the guest list, the messages, and the pledges in one place, and gives each guest a number that can be scanned once.') }}</p>
                 </div>
             </div>
         </div>

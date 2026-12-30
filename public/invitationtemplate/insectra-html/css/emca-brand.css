@@ -105,6 +105,19 @@ body * {
   color: var(--theme-color2);
 }
 
+/* Bootstrap's own buttons are blue; public pages use the brand maroon. */
+.btn-primary {
+  --bs-btn-bg: var(--theme-color1);
+  --bs-btn-border-color: var(--theme-color1);
+  --bs-btn-hover-bg: var(--theme-color3);
+  --bs-btn-hover-border-color: var(--theme-color3);
+  --bs-btn-active-bg: var(--theme-color3);
+  --bs-btn-active-border-color: var(--theme-color3);
+  --bs-btn-disabled-bg: var(--theme-color1);
+  --bs-btn-disabled-border-color: var(--theme-color1);
+  --bs-btn-focus-shadow-rgb: var(--theme-color1-rgb);
+}
+
 /* Logos */
 .emca-logo-light {
   filter: brightness(0) invert(1);
@@ -690,6 +703,8 @@ body * {
   padding: 0.85rem 1rem 0.65rem;
   isolation: isolate;
   filter: drop-shadow(0 18px 28px rgba(18, 19, 21, 0.18));
+  /* The card may rise out of the sleeve, but never hang below it over the text. */
+  clip-path: inset(-4rem -2rem 0.3rem -2rem);
 }
 .emca-envelope__liner {
   position: absolute;

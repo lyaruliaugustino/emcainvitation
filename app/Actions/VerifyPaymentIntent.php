@@ -102,6 +102,12 @@ class VerifyPaymentIntent
             ]);
         }
 
+        if ($result->amount === null || blank($result->currency)) {
+            throw ValidationException::withMessages([
+                'payment' => __('Payment amount and currency are required.'),
+            ]);
+        }
+
         return $this->applyPaid($locked, $result->payload);
     }
 

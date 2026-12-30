@@ -47,6 +47,13 @@ return [
             'report' => false,
         ],
 
+        'backup_copy' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_COPY_PATH', storage_path('app/backup-copy')),
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

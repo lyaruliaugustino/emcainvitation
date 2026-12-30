@@ -79,6 +79,8 @@ class EventController extends Controller
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
+            'type' => ['nullable', 'string', 'max:100'],
+            'id' => ['nullable', 'integer', 'min:1'],
         ]);
         $user = $request->user();
         $search = trim((string) ($validated['q'] ?? ''));
@@ -90,9 +92,11 @@ class EventController extends Controller
                 fn ($query) => $query->catalog(),
             )
             ->matchingSearch($search)
+            ->when($validated['id'] ?? null, fn ($query, $id) => $query->whereKey($id))
             ->orderByRaw('case when user_id is null then 1 else 0 end')
+            ->when($validated['type'] ?? null, fn ($query, $type) => $query->orderByRaw('case when category = ? then 0 else 1 end', [$type]))
             ->orderedForGallery()
-            ->paginate(24)
+            ->paginate(11)
             ->withQueryString();
 
         $lead = (bool) $user?->isLead();

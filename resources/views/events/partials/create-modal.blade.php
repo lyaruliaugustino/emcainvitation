@@ -176,29 +176,33 @@
             box-shadow: none;
         }
 
+        /* Long sample names stay on fewer lines so the examples do not sit on each other. */
+        #createEventModal .jp-card--placed .jp-card__hosts.jp-card__is-placeholder {
+            font-size: 3.2cqi;
+            text-wrap: balance;
+        }
+
+        /* Phones and tablets: the form fills the screen and the card opens from the Preview button. */
         @media (max-width: 991.98px) {
             #createEventModal .emca-create-event-dialog {
-                --emca-create-panel-height: min(70vh, 36rem);
+                --emca-create-panel-height: calc(100vh - 1rem);
+                --emca-create-panel-height: calc(100dvh - 1rem);
                 --emca-create-panel-radius: 14px;
                 width: auto;
-                max-width: none;
-                margin: 0.5rem;
+                max-width: 44rem;
+                min-height: 0;
+                margin: 0.5rem auto;
+                padding-inline: 0.5rem;
             }
 
             #createEventModal .emca-create-event-layout {
-                grid-template-columns: 1fr !important;
-                gap: 1rem;
+                grid-template-columns: minmax(0, 1fr) !important;
+                gap: 0;
             }
 
-            #createEventModal .emca-create-event-form {
-                height: auto;
-                max-height: none;
-            }
-
-            #createEventModal .emca-create-event-form-scroll {
-                max-height: min(52vh, 28rem);
-                overflow-x: hidden;
-                overflow-y: auto;
+            #createEventModal .emca-create-event-layout:not(.is-previewing) .emca-create-event-preview-pane,
+            #createEventModal .emca-create-event-layout.is-previewing .emca-create-event-form {
+                display: none;
             }
 
             #createEventModal .emca-create-event-form__head {
@@ -210,58 +214,43 @@
             }
 
             #createEventModal .emca-create-event-form__actions {
-                padding: 0.75rem 1rem 1rem;
-                gap: 0.4rem;
-            }
-
-            #createEventModal .emca-create-event-form__actions .btn {
-                font-size: 0.8125rem;
+                padding: 0.75rem 1rem;
+                border-top: 1px solid var(--bs-border-color);
             }
 
             #createEventModal .emca-create-event-preview-pane {
-                order: -1;
-                height: min(58vw, 20rem);
-                max-height: min(58vw, 20rem);
-                min-height: 14rem;
-            }
-
-            #createEventModal .emca-create-preview-toolbar {
-                margin-top: 0.5rem;
-            }
-
-            #createEventModal .emca-create-event-preview-pane__label {
-                color: #fff;
+                padding: 0.5rem 0;
             }
         }
 
         @media (max-width: 575.98px) {
-            #createEventModal .emca-create-event-dialog {
-                margin: 0.35rem;
+            #createEventModal .emca-create-event-preview-pane__label {
+                display: none;
+            }
+
+            #createEventModal .emca-create-event-steps {
+                gap: 0.35rem !important;
             }
 
             #createEventModal .emca-create-event-steps .badge {
+                padding-inline: 0.5rem;
                 font-size: 0.68rem;
             }
 
-            #createEventModal .emca-create-event-form__actions {
-                flex-direction: column;
-                align-items: stretch;
+            #createEventModal .emca-create-event-form__actions > [data-bs-dismiss] {
+                display: none;
             }
 
             #createEventModal .emca-create-event-form__actions > .ms-auto {
-                margin-left: 0 !important;
+                flex-wrap: nowrap !important;
                 width: 100%;
             }
 
-            #createEventModal .emca-create-event-form__actions > .ms-auto .btn,
-            #createEventModal .emca-create-event-form__actions > .btn {
-                width: 100%;
-            }
-
-            #createEventModal .emca-create-event-preview-pane {
-                height: min(72vw, 18rem);
-                max-height: min(72vw, 18rem);
-                min-height: 12.5rem;
+            #createEventModal .emca-create-event-form__actions .btn {
+                flex: 1 1 auto;
+                padding-inline: 0.6rem;
+                font-size: 0.8125rem;
+                white-space: nowrap;
             }
         }
 </style>
@@ -303,9 +292,10 @@
                             <div class="d-flex gap-2 align-items-start justify-content-between mb-3">
                                 <div class="pe-2">
                                     <h5 class="modal-title h5 mb-1" id="createEventModalLabel">{{ __('New event') }}</h5>
-                                    <p class="small text-body-secondary mb-0">{{ __('Type here step by step. Save a draft anytime and continue later.') }}</p>
+                                    <p class="small text-body-secondary mb-0 d-none d-sm-block">{{ __('Type here step by step. Save a draft anytime and continue later.') }}</p>
                                 </div>
                                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                    <button type="button" class="btn btn-sm btn-light d-lg-none" data-create-preview-toggle><i class="fi fi-rr-eye me-1" aria-hidden="true"></i>{{ __('Preview') }}</button>
                                     <button type="button" class="emca-create-event-icon-btn emca-create-event-icon-btn--refresh" data-create-event-reset data-confirm-title="{{ __('Start again?') }}" data-confirm-ok="{{ __('Yes, clear it') }}" data-confirm="{{ __('Clear everything you typed and start again? Only a draft you saved will stay.') }}" aria-label="{{ __('Start again') }}" title="{{ __('Start again') }}">
                                         <i class="fi fi-rr-refresh" aria-hidden="true"></i>
                                     </button>
@@ -315,7 +305,7 @@
                                 </div>
                             </div>
                             <div class="d-flex flex-wrap gap-2 emca-create-event-steps" aria-label="{{ __('New event steps') }}">
-                                <button type="button" class="badge bg-primary border-0 is-active" data-step-indicator="1" data-step-jump="1">{{ __('1. Event info') }}</button>
+                                <button type="button" class="badge bg-primary is-active" data-step-indicator="1" data-step-jump="1">{{ __('1. Event info') }}</button>
                                 <button type="button" class="badge bg-light text-dark border" data-step-indicator="2" data-step-jump="2">{{ __('2. Template') }}</button>
                                 <button type="button" class="badge bg-light text-dark border" data-step-indicator="3" data-step-jump="3">{{ __('3. RSVP') }}</button>
                                 <button type="button" class="badge bg-light text-dark border" data-step-indicator="4" data-step-jump="4">{{ __('4. Submit') }}</button>
@@ -327,7 +317,6 @@
                                 'errorBag' => 'createEvent',
                                 'event' => null,
                                 'wizard' => true,
-                                'packages' => $packages ?? collect(),
                                 'templateSource' => route('events.templates'),
                             ])
 
@@ -340,14 +329,20 @@
                             <button type="button" class="btn btn-light waves-effect waves-light" data-bs-dismiss="modal"><i class="fi fi-rr-cross me-1" aria-hidden="true"></i>{{ __('Close') }}</button>
                             <div class="d-flex flex-wrap gap-2 ms-auto">
                                 <button type="button" class="btn btn-light waves-effect waves-light" data-step-back hidden><i class="fi fi-rr-angle-left me-1" aria-hidden="true"></i>{{ __('Back') }}</button>
-                                <button type="button" class="btn btn-secondary waves-effect waves-light" data-step-next>{{ __('Continue') }}<i class="fi fi-rr-angle-right ms-1" aria-hidden="true"></i></button>
                                 <button type="submit" class="btn btn-light waves-effect waves-light" name="intent" value="draft" formnovalidate><i class="fi fi-rr-disk me-1" aria-hidden="true"></i>{{ __('Save draft') }}</button>
+                                <button type="button" class="btn btn-primary waves-effect waves-light" data-step-next>{{ __('Continue') }}<i class="fi fi-rr-angle-right ms-1" aria-hidden="true"></i></button>
                                 <button type="submit" class="btn btn-primary waves-effect waves-light" name="intent" value="submit" data-step-submit hidden><i class="fi fi-rr-check me-1" aria-hidden="true"></i>{{ __('Publish') }}</button>
                             </div>
                         </div>
                     </section>
 
                     <x-live-card-preview>
+                        <x-slot:actions>
+                            @if ($canPlaceText)
+                                <button type="button" class="btn btn-sm btn-light" data-move-text data-label-on="{{ __('Done moving') }}" data-label-off="{{ __('Move text') }}" aria-pressed="false">{{ __('Move text') }}</button>
+                            @endif
+                            <button type="button" class="btn btn-sm btn-primary d-lg-none" data-create-preview-toggle>{{ __('Back to the form') }}</button>
+                        </x-slot:actions>
                         <x-invitation-card
                             :design="$previewDesign"
                             :category-slug="$previewType?->slug"
@@ -366,7 +361,7 @@
                             :dress-code="$restoreCreateInput ? old('dress_code') : null"
                             :dress-code-colors="$previewDressCodeColors"
                             placeholders
-                            @class(['emca-create-event-preview', 'is-editing' => $canPlaceText])
+                            class="emca-create-event-preview"
                             data-preview-card
                             data-preview-placeholders="1"
                         />
@@ -388,28 +383,8 @@
             const currentForm = () => document.getElementById('createEventModal')?.querySelector('form');
 
             // Fit, flip and colours of the card frame live in resources/js/live-card-preview.js (shared with Edit invitation).
-            const syncTemplateSearch = () => {
-                const form = currentForm();
-
-                if (!form) {
-                    return;
-                }
-
-                const checked = form.querySelector('[name="invitation_template_id"]:checked');
-                const choice = checked?.closest('[data-template-choice]');
-                const label = choice?.querySelector('span')?.childNodes[0]?.textContent?.trim()
-                    || choice?.querySelector('span')?.textContent?.trim()
-                    || '';
-                const search = form.querySelector('[data-template-select-search]');
-
-                if (search) {
-                    search.value = checked?.value ? label : '';
-                }
-            };
-
             const refreshPreview = () => {
                 const form = currentForm();
-                syncTemplateSearch();
                 form?.querySelector('[data-organization-host-toggle]')?.dispatchEvent(new Event('change'));
                 form?.dispatchEvent(new Event('input'));
                 form?.dispatchEvent(new Event('change'));
@@ -434,6 +409,16 @@
 
                 queueMicrotask(refreshPreview);
             }, true);
+
+            document.addEventListener('click', (event) => {
+                if (! event.target.closest('[data-create-preview-toggle]')) {
+                    return;
+                }
+
+                document.querySelector('#createEventModal .emca-create-event-layout')?.classList.toggle('is-previewing');
+                // The card is measured when it becomes visible.
+                window.dispatchEvent(new Event('resize'));
+            });
 
             const openIfRequested = () => {
                 const modal = document.getElementById('createEventModal');

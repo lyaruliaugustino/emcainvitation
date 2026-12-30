@@ -29,7 +29,7 @@
                         <p class="mb-2">
                             <span class="fw-semibold">TZS {{ number_format($pledge->amount) }}</span>
                         </p>
-                        <p class="text-body mb-3">{{ __('Pay the host using one of the accounts below. Then tell us you have paid so the host can confirm. Emca does not collect this money.') }}</p>
+                        <p class="text-body mb-3">{{ __('Pay the host using one of the accounts below. Then tell us you have paid so the host can confirm. Jumuika Pass does not collect this money.') }}</p>
                     @else
                         <p class="text-body mb-3">{{ __('No pledge was found for this registration.') }}</p>
                     @endif

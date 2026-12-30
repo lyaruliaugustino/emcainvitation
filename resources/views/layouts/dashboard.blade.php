@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#940000">
-        <title>@yield('title', __('Dashboard')) | {{ config('app.name') }}</title>
+        <title>@yield('title', __('Dashboard')) | {{ config('app.product_name') }}</title>
         @include('layouts.partials.admin-head')
         <link rel="stylesheet" href="{{ asset('admin/assets/css/emca-admin.css') }}?v={{ filemtime(public_path('admin/assets/css/emca-admin.css')) }}">
         <link rel="stylesheet" href="{{ asset('admin/assets/css/emca-ajax.css') }}?v={{ filemtime(public_path('admin/assets/css/emca-ajax.css')) }}">
@@ -197,7 +197,7 @@
 
             <footer class="footer-wrapper bg-body">
                 <div class="container-fluid emca-admin-container">
-                    <p class="mb-0 text-center text-md-start">© <span class="currentYear">{{ now()->year }}</span> {{ config('app.name') }}. {{ __('Invite better. Manage better. Spend less.') }}</p>
+                    <p class="mb-0 text-center text-md-start">© <span class="currentYear">{{ now()->year }}</span> {{ config('app.product_name') }}. {{ __('Invite better. Manage better. Spend less.') }}</p>
                 </div>
             </footer>
         </div>

@@ -1,4 +1,8 @@
-@php($requireStep = $requireStep ?? false)
+@php
+    $requireStep = $requireStep ?? false;
+    $detailFields = ['description', 'ends_at', 'address', 'maps_url', 'partner_name', 'organization_name', 'timezone', 'cover'];
+    $openDetails = collect($detailFields)->contains(fn (string $name): bool => $errors->getBag($errorBag)->has($name));
+@endphp
 
 <x-field name="title" :for="$inputId('title')" :bag="$errorBag" label="{{ __('Event title') }}">
     <x-input
@@ -33,6 +37,54 @@
         @endforeach
     </select>
 </x-field>
+<div class="row">
+    <div class="col-md-6">
+        <x-field name="event_date" :for="$inputId('event_date')" :bag="$errorBag" label="{{ __('Starts') }}">
+            <x-input
+                name="event_date"
+                :id="$inputId('event_date')"
+                :bag="$errorBag"
+                type="datetime-local"
+                value="{{ $previous('event_date', isset($current) ? ($current->starts_at ?? $current->event_date)->timezone(config('app.timezone'))->format('Y-m-d\TH:i') : '') }}"
+                min="{{ now()->timezone(config('app.timezone'))->format('Y-m-d\T00:00') }}"
+                data-preview-input="event_date"
+                data-draft-field
+                autocomplete="off"
+                :required="! $requireStep"
+                :data-step-required="$requireStep ? true : null"
+            />
+        </x-field>
+    </div>
+    <div class="col-md-6">
+        <x-field name="venue" :for="$inputId('venue')" :bag="$errorBag" label="{{ __('Venue') }}">
+            <x-input
+                name="venue"
+                :id="$inputId('venue')"
+                :bag="$errorBag"
+                value="{{ $previous('venue', $current->venue ?? '') }}"
+                placeholder="{{ $cardWording['venue'] }}"
+                data-preview-input="venue"
+                data-draft-field
+                autocomplete="off"
+                :required="! $requireStep"
+                :data-step-required="$requireStep ? true : null"
+            />
+        </x-field>
+    </div>
+</div>
+
+{{-- The wizard asks only what an event needs first; the edit page shows every field. --}}
+@if ($requireStep)
+<details class="emca-more-details border rounded-3 mb-3" @if ($openDetails) open @endif>
+    <summary class="px-3 py-3">
+        <span>
+            <span class="d-block fw-semibold">{{ __('More details (optional)') }}</span>
+            <small class="d-block text-body-secondary">{{ __('Description, partner, address, map and cover picture') }}</small>
+        </span>
+        <i class="fi fi-rr-angle-small-down" aria-hidden="true"></i>
+    </summary>
+    <div class="px-3 pb-1">
+@endif
 <x-field name="description" :for="$inputId('description')" :bag="$errorBag" label="{{ __('Description') }}">
     <textarea
         id="{{ $inputId('description') }}"
@@ -108,23 +160,6 @@
 />
 <div class="row">
     <div class="col-md-6">
-        <x-field name="event_date" :for="$inputId('event_date')" :bag="$errorBag" label="{{ __('Starts') }}">
-            <x-input
-                name="event_date"
-                :id="$inputId('event_date')"
-                :bag="$errorBag"
-                type="datetime-local"
-                value="{{ $previous('event_date', isset($current) ? ($current->starts_at ?? $current->event_date)->timezone(config('app.timezone'))->format('Y-m-d\TH:i') : '') }}"
-                min="{{ now()->timezone(config('app.timezone'))->format('Y-m-d\T00:00') }}"
-                data-preview-input="event_date"
-                data-draft-field
-                autocomplete="off"
-                :required="! $requireStep"
-                :data-step-required="$requireStep ? true : null"
-            />
-        </x-field>
-    </div>
-    <div class="col-md-6">
         <x-field name="ends_at" :for="$inputId('ends_at')" :bag="$errorBag" label="{{ __('Ends (optional)') }}">
             <x-input
                 name="ends_at"
@@ -134,39 +169,6 @@
                 value="{{ $previous('ends_at', isset($current) && $current->ends_at ? $current->ends_at->timezone(config('app.timezone'))->format('Y-m-d\TH:i') : '') }}"
                 data-draft-field
                 autocomplete="off"
-            />
-        </x-field>
-    </div>
-</div>
-<x-field name="timezone" :for="$inputId('timezone')" :bag="$errorBag" label="{{ __('Timezone') }}">
-    <select
-        id="{{ $inputId('timezone') }}"
-        name="timezone"
-        class="{{ $control }}{{ $invalid('timezone') }}"
-        data-draft-field
-    >
-        @foreach ($timezoneOptions as $tz => $label)
-            <option value="{{ $tz }}" @selected($timezoneValue === $tz)>{{ $label }}</option>
-        @endforeach
-        @if (! array_key_exists((string) $timezoneValue, $timezoneOptions) && filled($timezoneValue))
-            <option value="{{ $timezoneValue }}" selected>{{ $timezoneValue }}</option>
-        @endif
-    </select>
-</x-field>
-<div class="row">
-    <div class="col-md-6">
-        <x-field name="venue" :for="$inputId('venue')" :bag="$errorBag" label="{{ __('Venue') }}">
-            <x-input
-                name="venue"
-                :id="$inputId('venue')"
-                :bag="$errorBag"
-                value="{{ $previous('venue', $current->venue ?? '') }}"
-                placeholder="{{ $cardWording['venue'] }}"
-                data-preview-input="venue"
-                data-draft-field
-                autocomplete="off"
-                :required="! $requireStep"
-                :data-step-required="$requireStep ? true : null"
             />
         </x-field>
     </div>
@@ -208,3 +210,22 @@
         <p class="small text-body-secondary mb-0 mt-1">{{ __('A cover is already saved. Upload a new file to replace it.') }}</p>
     @endif
 </x-field>
+<x-field name="timezone" :for="$inputId('timezone')" :bag="$errorBag" label="{{ __('Timezone') }}">
+    <select
+        id="{{ $inputId('timezone') }}"
+        name="timezone"
+        class="{{ $control }}{{ $invalid('timezone') }}"
+        data-draft-field
+    >
+        @foreach ($timezoneOptions as $tz => $label)
+            <option value="{{ $tz }}" @selected($timezoneValue === $tz)>{{ $label }}</option>
+        @endforeach
+        @if (! array_key_exists((string) $timezoneValue, $timezoneOptions) && filled($timezoneValue))
+            <option value="{{ $timezoneValue }}" selected>{{ $timezoneValue }}</option>
+        @endif
+    </select>
+</x-field>
+@if ($requireStep)
+    </div>
+</details>
+@endif

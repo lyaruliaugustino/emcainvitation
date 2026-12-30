@@ -257,10 +257,10 @@ test('the event creation modal shows a live card preview and readonly host profi
         ->assertSee('data-add-dress-code-color', false)
         ->assertSee('emca-dress-code-color', false)
         ->assertSee('data-template-select-search', false)
-        ->assertSee('data-template-menu-toggle', false)
+        ->assertSee('data-template-none', false)
         ->assertSee('data-template-results', false)
-        ->assertSee('data-template-results hidden', false)
-        ->assertSee('emca-template-results', false)
+        ->assertSee('data-move-text', false)
+        ->assertSee('emca-template-grid', false)
         ->assertSee(__('Dress code colors'))
         ->assertSee(__('Search templates'))
         ->assertSee(__('Live invitation preview'));

@@ -214,6 +214,8 @@ test('gateway verification credits a pending top-up payment intent', function ()
     $this->post(route('payments.webhook'), [
         'provider_reference' => 'pi_verify_test_1',
         'status' => 'paid',
+        'amount' => 25000,
+        'currency' => 'TZS',
         'signature' => config('emca.payments.webhook_secret'),
     ])->assertOk();
 

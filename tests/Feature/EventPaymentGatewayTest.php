@@ -128,6 +128,63 @@ test('webhook amount mismatch is rejected and marks intent failed', function () 
         ->and($topUp->refresh()->status)->toBe(TopUpStatus::Pending);
 });
 
+test('a signed webhook with missing payment details never credits the wallet', function (string $missing) {
+    $host = User::factory()->create(['wallet_balance' => 0]);
+    $topUp = TopUpRequest::factory()->for($host)->create(['amount' => 20000, 'status' => TopUpStatus::Pending]);
+    $intent = PaymentIntent::factory()->for($host)->create([
+        'purpose' => PaymentIntentPurpose::WalletTopUp,
+        'top_up_request_id' => $topUp->id,
+        'amount' => 20000,
+        'currency' => 'TZS',
+        'status' => PaymentIntentStatus::Pending,
+        'provider_reference' => 'pi_incomplete',
+    ]);
+    $payload = [
+        'provider_reference' => 'pi_incomplete',
+        'status' => 'paid',
+        'amount' => 20000,
+        'currency' => 'TZS',
+        'signature' => config('emca.payments.webhook_secret'),
+    ];
+    unset($payload[$missing]);
+
+    $this->post(route('payments.webhook'), $payload)->assertStatus(422);
+
+    expect($intent->refresh()->status)->not->toBe(PaymentIntentStatus::Paid)
+        ->and($host->refresh()->wallet_balance)->toBe(0)
+        ->and($topUp->refresh()->status)->toBe(TopUpStatus::Pending);
+})->with(['status', 'amount', 'currency']);
+
+test('webhooks are refused while no secret is configured', function (?string $secret) {
+    config(['emca.payments.webhook_secret' => $secret]);
+
+    $this->post(route('payments.webhook'), [
+        'provider_reference' => 'pi_any',
+        'status' => 'paid',
+        'signature' => '',
+    ])->assertForbidden();
+})->with(['not set' => null, 'empty' => '']);
+
+test('simulated payments cannot be confirmed in production', function () {
+    config(['emca.payments.provider' => 'simulated']);
+    $host = User::factory()->create(['wallet_balance' => 0]);
+    $topUp = TopUpRequest::factory()->for($host)->create(['amount' => 20000, 'status' => TopUpStatus::Pending]);
+    PaymentIntent::factory()->for($host)->create([
+        'purpose' => PaymentIntentPurpose::WalletTopUp,
+        'top_up_request_id' => $topUp->id,
+        'amount' => 20000,
+        'status' => PaymentIntentStatus::Pending,
+        'provider_reference' => 'pi_simulated',
+    ]);
+    app()->detectEnvironment(fn (): string => 'production');
+
+    $this->actingAs($host)
+        ->get(route('payments.intents.simulate', 'pi_simulated'))
+        ->assertNotFound();
+
+    expect($host->refresh()->wallet_balance)->toBe(0);
+});
+
 test('package payment intent sets event payment_status pending then paid', function () {
     $host = User::factory()->create(['wallet_balance' => 0]);
     $event = Event::factory()->for($host)->create(['payment_status' => PaymentStatus::Unpaid]);

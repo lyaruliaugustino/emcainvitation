@@ -1,6 +1,6 @@
 @extends('layouts.marketing')
 
-@section('title', config('app.name').' | '.__('Digital invitation cards'))
+@section('title', config('app.product_name').' | '.__('Digital invitation cards'))
 @section('body_class', 'emca-home')
 
 @php
@@ -45,7 +45,7 @@
                 <div class="inner-container">
                     <div class="banner-content wow fadeInUp" data-wow-delay="200ms">
                         <h1 class="h1 banner-title">{{ __('Send the card.') }}</h1>
-                        <div class="text wow fadeInUp" data-wow-delay="500ms">{{ __('Emca is for hosts who used to print cards, follow up for replies, and guess the headcount. Each guest receives a private card on WhatsApp or by SMS. The number on that card works once at the door.') }}</div>
+                        <div class="text wow fadeInUp" data-wow-delay="500ms">{{ __('Jumuika Pass is for hosts who used to print cards, follow up for replies, and guess the headcount. Each guest receives a private card on WhatsApp or by SMS. The number on that card works once at the door.') }}</div>
                     </div>
                     <div class="content-box">
                         <div class="h2 count-box wow fadeInUp" data-wow-delay="200ms" data-emca-hero-counter><span class="count-text" data-speed="2000" data-stop="{{ $occasionCategories->count() }}">0</span>+</div>
@@ -136,7 +136,7 @@
                         <div class="sec-title">
                             <div class="h6 sub-title">{{ __('Why hosts switch') }}</div>
                             <h2 class="h2 title char-animation">{{ __('The invitation still works after you send it') }}</h2>
-                            <div class="text">{{ __('A printed card looks finished, then it disappears into a pile. Emca keeps the design, the reply, the pledge, and the door record on the same guest. You know the headcount before you order food, and a shared photo cannot admit a second person.') }}</div>
+                            <div class="text">{{ __('A printed card looks finished, then it disappears into a pile. Jumuika Pass keeps the design, the reply, the pledge, and the door record on the same guest. You know the headcount before you order food, and a shared photo cannot admit a second person.') }}</div>
                         </div>
                         <div class="info-box">
                             <div class="info wow fadeInUp" data-wow-delay="200ms">
@@ -195,8 +195,8 @@
                                 </div>
                                 <div class="col-xl-4 col-lg-4 col-md-6">
                                     <div class="service-image">
-                                        <img src="{{ asset('images/home/'.$photo) }}" alt="">
-                                        <img src="{{ asset('images/home/'.$photo) }}" alt="{{ $title }}">
+                                        <img loading="lazy" src="{{ asset('images/home/'.$photo) }}" alt="">
+                                        <img loading="lazy" src="{{ asset('images/home/'.$photo) }}" alt="{{ $title }}">
                                         <span class="number">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}<b>.</b></span>
                                     </div>
                                 </div>
@@ -221,13 +221,13 @@
                     <div class="h6 sub-title">{{ __('What hosts use') }}</div>
                     <h2 class="h2 title char-animation">{{ __('Everything a host needs from a digital invitation') }}</h2>
                 </div>
-                <div class="text">{{ __('Hosts already send cards on WhatsApp and collect pledges by phone, then worry that a forwarded photo will be used at the gate. Emca keeps the guest list, the messages, and the pledges in one place, and gives each guest a number that can be scanned once.') }}</div>
+                <div class="text">{{ __('Hosts already send cards on WhatsApp and collect pledges by phone, then worry that a forwarded photo will be used at the gate. Jumuika Pass keeps the guest list, the messages, and the pledges in one place, and gives each guest a number that can be scanned once.') }}</div>
             </div>
             <div class="row align-items-center">
                 <div class="col-xl-7 col-lg-6 col-md-8 wow fadeInUp" data-wow-delay=".3s">
                     <div class="choose-us-block1">
                         <div class="thumb">
-                            <img src="{{ asset('images/home/choose-us.jpg') }}" alt="{{ __('Guests at a celebration') }}">
+                            <img loading="lazy" src="{{ asset('images/home/choose-us.jpg') }}" alt="{{ __('Guests at a celebration') }}">
                         </div>
                     </div>
                 </div>
@@ -255,7 +255,7 @@
 
     <section class="video-section">
         <div class="outer-box fix">
-            <div class="bg-image"><img src="{{ asset('images/home/fun-facts.jpg') }}" alt=""></div>
+            <div class="bg-image"><img loading="lazy" src="{{ asset('images/home/fun-facts.jpg') }}" alt=""></div>
             <div class="auto-container">
                 <div class="row g-4">
                     @foreach ([
@@ -305,7 +305,7 @@
                                 <div class="h6 sub-title bg-color">{{ __('Questions') }}</div>
                                 <h2 class="h2 title char-animation">{{ __('Frequently asked') }} <span>{{ __('questions') }}</span></h2>
                             </div>
-                            <div class="image"><img src="{{ asset('images/home/faq.jpg') }}" alt=""></div>
+                            <div class="image"><img loading="lazy" style="aspect-ratio: 1600 / 1280" src="{{ asset('images/home/faq.jpg') }}" alt=""></div>
                             <div class="bottom-box">
                                 <div class="h5 title">{{ __('Have a question') }} <br>{{ __('on your mind?') }}</div>
                                 <x-site-button href="#demo">{{ __('Talk to us') }}</x-site-button>
@@ -379,12 +379,12 @@
 
     <section class="testimonial-section">
         <div class="outer-box fix section-padding">
-            <div class="bg bg-image"><img src="{{ asset('images/home/upcoming-bg.jpg') }}" alt=""></div>
+            <div class="bg bg-image"><img loading="lazy" src="{{ asset('images/home/upcoming-bg.jpg') }}" alt=""></div>
             <div class="auto-container">
                 <div class="row">
                     <div class="image-column col-lg-5 col-md-8">
                         <div class="inner-column">
-                            <div class="image wow fadeInLeft" data-wow-delay="200ms"><img src="{{ asset('images/home/upcoming.jpg') }}" alt="{{ __('Guests at a celebration') }}"></div>
+                            <div class="image wow fadeInLeft" data-wow-delay="200ms"><img loading="lazy" src="{{ asset('images/home/upcoming.jpg') }}" alt="{{ __('Guests at a celebration') }}"></div>
                             <div class="info-box wow fadeInLeft" data-wow-delay="400ms">
                                 <div class="text">{{ __('Events that hosts have chosen to list publicly.') }}</div>
                                 <div class="line"></div>

@@ -21,7 +21,7 @@ test('create wizard step 2 explains event-only design handoff', function () {
     $this->actingAs($host)
         ->get(route('events.index', ['new' => 1]))
         ->assertOk()
-        ->assertSee(__('Pick a catalog card or one of your cards. The master template stays unchanged — edits you make later apply only to this event.'), false)
+        ->assertSee(__('Tap a card to see it with your own words. You can change it later, for this event only.'), false)
         ->assertSee('data-template-change-confirm', false)
         ->assertSee(__('Template and design'))
         ->assertSee('data-template-source="'.route('events.templates').'"', false);
@@ -85,7 +85,7 @@ test('design editor warns that catalog masters stay untouched', function () {
         ->assertOk()
         ->assertSee('data-has-custom-design="1"', false)
         ->assertSee('data-template-change-confirm', false)
-        ->assertSee(__('Catalog masters stay untouched'), false);
+        ->assertSee(__('Pick a catalog card or one of your Canva cards. Catalog masters stay untouched — colours, art, and text positions you save here belong to this event only.'), false);
 });
 
 test('selecting and customizing a catalog template leaves the master row unchanged', function () {
@@ -207,4 +207,35 @@ test('opening a host card via GET does not silently replace a customized invitat
 
     expect($event->fresh()->invitation_template_id)->toBeNull()
         ->and($event->fresh()->card_design['accent'] ?? null)->toBe('#010101');
+});
+
+test('the template list shows cards for the chosen event type first', function () {
+    $host = User::factory()->create();
+    InvitationTemplate::factory()->create(['name' => 'Wedding Card', 'category' => 'wedding']);
+    InvitationTemplate::factory()->create(['name' => 'Birthday Card', 'category' => 'birthday']);
+
+    foreach (['wedding' => 'Wedding Card', 'birthday' => 'Birthday Card'] as $type => $name) {
+        $this->actingAs($host)
+            ->getJson(route('events.templates', ['type' => $type]))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.name', $name);
+    }
+});
+
+test('the template list can return one card without exposing another host card', function () {
+    $host = User::factory()->create();
+    $card = InvitationTemplate::factory()->create(['name' => 'Library Card']);
+    InvitationTemplate::factory()->create();
+    $private = InvitationTemplate::factory()->create(['user_id' => User::factory()->create()->id]);
+
+    $this->actingAs($host)
+        ->getJson(route('events.templates', ['id' => $card->id]))
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.name', 'Library Card');
+
+    $this->getJson(route('events.templates', ['id' => $private->id]))
+        ->assertOk()
+        ->assertJsonPath('data', []);
 });

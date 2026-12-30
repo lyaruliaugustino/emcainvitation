@@ -1,4 +1,11 @@
 (() => {
+    // Background page loads run this file again; a second copy would draw on canvases the first still owns.
+    if (window.emcaRenderDashboardCharts) {
+        window.emcaRenderDashboardCharts();
+
+        return;
+    }
+
     const palette = ['#940000', '#1f1f1f', '#d46a6a', '#8c8c8c', '#5c0000', '#c9c9c9', '#f0b3b3', '#4d4d4d'];
 
     const theme = () => {

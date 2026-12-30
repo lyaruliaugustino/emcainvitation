@@ -17,7 +17,7 @@
                     'events.reminders.send' => [__('Prepare reminders'), \App\MessagePurpose::Reminder],
                     'events.thanks.send' => [__('Prepare thank-yous'), \App\MessagePurpose::Thanks],
                 ] as $routeName => [$label, $purposeCase])
-                    <div class="col-md-4">
+                    <div class="col-md-6 col-xxl-4">
                         <form method="POST" action="{{ route($routeName, $event) }}" class="border rounded p-3 h-100 d-flex flex-column">
                             @csrf
                             <input type="hidden" name="purpose" value="{{ $purposeCase->value }}">

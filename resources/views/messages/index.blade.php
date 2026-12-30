@@ -8,7 +8,7 @@
     <div class="row">
         <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
-                <div class="card-body d-flex align-items-center gap-3">
+                <div class="card-body d-flex flex-column align-items-start gap-2">
                     <span class="emca-kpi-icon"><i class="fi fi-rr-paper-plane"></i></span>
                     <div>
                         <span class="d-block text-body text-sm">{{ __('Prepared') }}</span>
@@ -19,7 +19,7 @@
         </div>
         <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
-                <div class="card-body d-flex align-items-center gap-3">
+                <div class="card-body d-flex flex-column align-items-start gap-2">
                     <span class="emca-kpi-icon is-soft"><i class="fi fi-rr-box-open"></i></span>
                     <div>
                         <span class="d-block text-body text-sm">{{ __('Package') }}</span>
@@ -30,7 +30,7 @@
         </div>
         <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
-                <div class="card-body d-flex align-items-center gap-3">
+                <div class="card-body d-flex flex-column align-items-start gap-2">
                     <span class="emca-kpi-icon is-dark"><i class="fi fi-rr-coins"></i></span>
                     <div>
                         <span class="d-block text-body text-sm">{{ __('From wallet') }}</span>
@@ -41,7 +41,7 @@
         </div>
         <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
-                <div class="card-body d-flex align-items-center gap-3">
+                <div class="card-body d-flex flex-column align-items-start gap-2">
                     <span class="emca-kpi-icon"><i class="fi fi-rr-time-past"></i></span>
                     <div>
                         <span class="d-block text-body text-sm">{{ __('Queued') }}</span>
@@ -52,7 +52,7 @@
         </div>
         <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
-                <div class="card-body d-flex align-items-center gap-3">
+                <div class="card-body d-flex flex-column align-items-start gap-2">
                     <span class="emca-kpi-icon is-soft"><i class="fi fi-rr-check"></i></span>
                     <div>
                         <span class="d-block text-body text-sm">{{ __('Delivered') }}</span>
@@ -63,7 +63,7 @@
         </div>
         <div class="col-6 col-md-4 col-xl-2">
             <div class="card emca-kpi">
-                <div class="card-body d-flex align-items-center gap-3">
+                <div class="card-body d-flex flex-column align-items-start gap-2">
                     <span class="emca-kpi-icon is-dark"><i class="fi fi-rr-cross-circle"></i></span>
                     <div>
                         <span class="d-block text-body text-sm">{{ __('Failed') }}</span>

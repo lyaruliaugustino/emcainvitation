@@ -142,6 +142,113 @@
             background: var(--bs-primary-bg-subtle, #e7f1ff);
         }
 
+        .emca-template-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
+            gap: 0.9rem 0.75rem;
+        }
+
+        .emca-template-tile {
+            position: relative;
+            display: block;
+            min-width: 0;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .emca-template-tile__art {
+            position: relative;
+            display: grid;
+            place-items: center;
+            aspect-ratio: 3 / 4.2;
+            overflow: hidden;
+            border: 1px solid var(--bs-border-color, #dee2e6);
+            border-radius: 0.6rem;
+            background: #faf7f7;
+        }
+
+        .emca-template-tile__art--plain {
+            border-style: dashed;
+            color: var(--bs-secondary-color, #6c757d);
+        }
+
+        .emca-template-tile__art img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .emca-template-tile__art .emca-template-tile__check {
+            position: absolute;
+            top: 0.4rem;
+            right: 0.4rem;
+            display: none;
+            place-items: center;
+            width: 1.5rem;
+            height: 1.5rem;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            background: #940000;
+            color: #fff;
+            font-size: 0.7rem;
+        }
+
+        .emca-template-tile__name {
+            display: -webkit-box;
+            overflow: hidden;
+            margin-top: 0.4rem;
+            font-size: 0.78rem;
+            line-height: 1.25;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+        }
+
+        .emca-template-tile:hover .emca-template-tile__art,
+        .emca-template-tile input:checked + .emca-template-tile__art {
+            border-color: #940000;
+        }
+
+        .emca-template-tile input:checked + .emca-template-tile__art {
+            box-shadow: 0 0 0 2px #940000;
+        }
+
+        .emca-template-tile input:checked + .emca-template-tile__art .emca-template-tile__check {
+            display: grid;
+        }
+
+        .emca-template-tile input:focus-visible + .emca-template-tile__art {
+            outline: 2px solid #121315;
+            outline-offset: 3px;
+        }
+
+        .emca-template-tile:has(input:disabled) {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        .emca-more-details > summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            list-style: none;
+            cursor: pointer;
+        }
+
+        .emca-more-details > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .emca-more-details > summary > i {
+            transition: transform 0.18s ease;
+        }
+
+        .emca-more-details[open] > summary > i {
+            transform: rotate(180deg);
+        }
+
         .emca-template-hover-preview {
             position: fixed;
             z-index: 2000;
@@ -199,11 +306,8 @@
 
     <section data-step-panel="2" hidden>
         <h3 class="h6 mb-3">{{ __('Template and design') }}</h3>
-        <p class="small text-body mb-2">{{ __('Pick a catalog card or one of your cards. The master template stays unchanged — edits you make later apply only to this event.') }}</p>
-        <p class="small text-body-secondary mb-3">{{ __('After you save, open Edit invitation to fine-tune colours, artwork, and text positions for this invitation only.') }}</p>
-        @include('events.partials.fields.template-picker', array_merge($sectionVars, [
-            'confirmTemplateChange' => true,
-        ]))
+        <p class="small text-body mb-3">{{ __('Tap a card to see it with your own words. You can change it later, for this event only.') }}</p>
+        @include('events.partials.fields.template-gallery', $sectionVars)
         <div class="border-top pt-3 mt-3">
             <h3 class="h6 mb-3">{{ __('Card wording') }}</h3>
             @include('events.partials.fields.card-wording', $sectionVars)
@@ -215,7 +319,7 @@
     </section>
 
     <section data-step-panel="4" hidden>
-        @include('events.partials.fields.publish', array_merge($sectionVars, ['reviewStep' => true, 'packages' => $packages ?? collect()]))
+        @include('events.partials.fields.publish', array_merge($sectionVars, ['reviewStep' => true]))
         <p class="small text-body-secondary mb-0 mt-3">{{ __('After you save, add and manage guests on the Guests page. Fine-tune the card on Edit invitation — the live preview on the right is for guidance while you create.') }}</p>
     </section>
 @else

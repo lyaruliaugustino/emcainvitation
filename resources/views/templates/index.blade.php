@@ -1,6 +1,6 @@
 @extends('layouts.marketing')
 
-@section('title', __('Templates').' | '.config('app.name'))
+@section('title', __('Templates').' | '.config('app.product_name'))
 
 @section('content')
     @include('layouts.partials.breadcrumb', [

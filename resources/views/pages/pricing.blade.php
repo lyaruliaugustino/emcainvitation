@@ -1,6 +1,6 @@
 @extends('layouts.marketing')
 
-@section('title', __('Pricing').' | '.config('app.name'))
+@section('title', __('Pricing').' | '.config('app.product_name'))
 
 @section('content')
     @include('layouts.partials.breadcrumb', ['title' => __('Pricing'), 'photo' => 'page-titles/pricing.jpg'])

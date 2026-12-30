@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', __('Pay to create your account').' | '.config('app.name'))
+@section('title', __('Pay to create your account').' | '.config('app.product_name'))
 @section('heading', __('Pay to create your account'))
 @section('subheading', __('Choose a hosting plan and send payment. Your account is created when we receive the payment details.'))
 
@@ -8,7 +8,7 @@
     @php($paymentErrors = $errors->getBag('subscriptionPayment'))
 
     @if ($plans->isEmpty())
-        <div class="alert alert-warning mb-0">{{ __('Subscriptions are not open yet. Please contact EmCa support.') }}</div>
+        <div class="alert alert-warning mb-0">{{ __('Subscriptions are not open yet. Please contact Jumuika Pass support.') }}</div>
     @else
         <form method="POST" action="{{ route('register.subscription.payment') }}" data-subscription-form>
             @csrf

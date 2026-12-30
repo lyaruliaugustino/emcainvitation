@@ -5,14 +5,25 @@ namespace App\Console\Commands;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
+use ZipArchive;
 
 #[Signature('backup:database')]
-#[Description('Write a SQL backup of the application database')]
+#[Description('Back up the database and uploaded files, and copy both off this server when a copy disk is set')]
 class BackupDatabase extends Command
 {
+    /**
+     * Upload archives hold every file, so only the newest few are kept.
+     */
+    private const int UploadArchivesKept = 3;
+
     /**
      * @var list<string>
      */
@@ -56,10 +67,112 @@ class BackupDatabase extends Command
         }
 
         fclose($handle);
-        $this->prune($directory);
         $this->info($path);
 
-        return self::SUCCESS;
+        $uploads = $this->archiveUploads($directory);
+
+        if ($uploads === false) {
+            Log::error('backup.uploads_failed');
+            $this->error('The uploaded files could not be backed up.');
+
+            return self::FAILURE;
+        }
+
+        $this->prune($directory);
+
+        return $this->copyOffServer(array_filter([$path, $uploads])) ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Zip the public uploads. Returns null when there is nothing to back up and false when it fails.
+     */
+    private function archiveUploads(string $directory): string|false|null
+    {
+        $disk = Storage::disk('public');
+        $files = array_filter($disk->allFiles(), fn (string $file): bool => basename($file) !== '.gitignore');
+
+        if ($files === []) {
+            return null;
+        }
+
+        $path = $directory.'/uploads-'.now()->format('Ymd-His').'.zip';
+        $zip = new ZipArchive;
+
+        if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            return false;
+        }
+
+        foreach ($files as $file) {
+            if (! $zip->addFile($disk->path($file), $file)) {
+                $zip->close();
+                File::delete($path);
+
+                return false;
+            }
+        }
+
+        if (! $zip->close()) {
+            return false;
+        }
+
+        $this->info($path);
+
+        return $path;
+    }
+
+    /**
+     * A backup on the same server is lost with that server, so copy it to the configured disk.
+     *
+     * @param  array<int, string>  $paths
+     */
+    private function copyOffServer(array $paths): bool
+    {
+        $name = (string) config('emca.backup.copy_disk');
+
+        if ($name === '') {
+            $this->warn('No copy was made outside this server. Set BACKUP_COPY_DISK to keep one.');
+
+            return true;
+        }
+
+        try {
+            $disk = Storage::disk($name);
+
+            foreach ($paths as $path) {
+                $stream = fopen($path, 'rb');
+                $copied = $stream !== false && $disk->writeStream(basename($path), $stream);
+
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
+
+                if (! $copied || $disk->size(basename($path)) !== filesize($path)) {
+                    throw new RuntimeException('The copy of '.basename($path).' is missing or incomplete.');
+                }
+            }
+
+            $this->pruneCopies($disk);
+        } catch (Throwable $exception) {
+            Log::error('backup.copy_failed', ['disk' => $name, 'reason' => $exception->getMessage()]);
+            $this->error('The backup was saved here, but the copy failed: '.$exception->getMessage());
+
+            return false;
+        }
+
+        $this->info('Copied to the '.$name.' disk.');
+
+        return true;
+    }
+
+    private function pruneCopies(Filesystem $disk): void
+    {
+        $files = collect($disk->files());
+        $cutoff = 'database-'.now()->subDays(14)->format('Ymd-His').'.sql';
+
+        $disk->delete([
+            ...$files->filter(fn (string $file): bool => preg_match('/^database-\d{8}-\d{6}\.sql$/', $file) === 1 && $file < $cutoff),
+            ...$files->filter(fn (string $file): bool => preg_match('/^uploads-\d{8}-\d{6}\.zip$/', $file) === 1)->sortDesc()->slice(self::UploadArchivesKept),
+        ]);
     }
 
     /**
@@ -145,5 +258,10 @@ class BackupDatabase extends Command
                 File::delete($file->getPathname());
             }
         }
+
+        collect(File::glob($directory.'/uploads-*.zip'))
+            ->sortDesc()
+            ->slice(self::UploadArchivesKept)
+            ->each(fn (string $path) => File::delete($path));
     }
 }

@@ -5,6 +5,85 @@ import { setupLivePreviews } from './live-card-preview';
 
 window.emcaBindCardSlotInteractions = bindCardSlotInteractions;
 
+/**
+ * The searchable card list on the Edit invitation page, where every card is already on the page.
+ */
+const setupTemplateList = (form, onChange) => {
+    const picker = form.querySelector('[data-template-picker]');
+    const search = picker?.querySelector('[data-template-select-search]');
+    const toggle = picker?.querySelector('[data-template-menu-toggle]');
+    const menu = picker?.querySelector('[data-template-results]');
+    const emptyNote = picker?.querySelector('[data-template-select-empty]');
+
+    if (!search || !menu) {
+        return;
+    }
+
+    const render = (open, query = '') => {
+        let visibleCount = 0;
+
+        menu.querySelectorAll('[data-template-choice]').forEach((choice) => {
+            const matches = (choice.dataset.templateName ?? '').includes(query);
+
+            choice.hidden = !matches;
+            visibleCount += matches ? 1 : 0;
+        });
+
+        const none = menu.querySelector('[data-template-none]');
+
+        if (none) {
+            none.hidden = query !== '';
+        }
+
+        menu.hidden = !open;
+        search.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+        if (emptyNote) {
+            emptyNote.hidden = !open || query === '' || visibleCount > 0;
+        }
+    };
+
+    toggle?.addEventListener('click', () => {
+        const open = menu.hidden;
+
+        render(open);
+
+        if (open) {
+            search.focus();
+        }
+    });
+    search.addEventListener('focus', () => search.select());
+    search.addEventListener('input', () => {
+        const query = search.value.trim().toLowerCase();
+
+        if (query === '') {
+            const none = menu.querySelector('[data-template-none] input');
+
+            if (none) {
+                none.checked = true;
+            }
+
+            onChange();
+        }
+
+        render(query !== '', query);
+    });
+    menu.addEventListener('change', (event) => {
+        const label = event.target.closest('[data-template-choice]')?.querySelector('span')?.textContent.trim() ?? '';
+
+        search.value = label;
+        render(false);
+        onChange();
+    });
+    document.addEventListener('click', (event) => {
+        if (!menu.hidden && !picker.contains(event.target)) {
+            render(false);
+        }
+    });
+    render(false);
+};
+
 const setupEventCreationForms = () => {
     document.querySelectorAll('form[data-event-form]').forEach((form) => {
         if (form.dataset.eventFormReady === '1') {
@@ -23,7 +102,9 @@ const setupEventCreationForms = () => {
         const templatePicker = form.querySelector('[data-template-picker]');
         const templateSearch = form.querySelector('[data-template-select-search]');
         const templateMenu = form.querySelector('[data-template-results]');
-        const templateToggle = form.querySelector('[data-template-menu-toggle]');
+        const templateTile = form.querySelector('template[data-template-tile]');
+        const templateFoot = form.querySelector('[data-template-foot]');
+        const moveTextButton = form.querySelector('[data-move-text]');
         const templateEmpty = form.querySelector('[data-template-select-empty]');
         const slotsInput = form.querySelector('[data-create-slots]');
         const slotKey = form.querySelector('[data-create-slot-key]');
@@ -33,14 +114,15 @@ const setupEventCreationForms = () => {
         const slotHeight = form.querySelector('[data-create-slot-height]');
         const slotAlign = form.querySelector('[data-create-slot-align]');
         const canPlace = Boolean(slotsInput && previewCard);
-        let templateMenuOpen = false;
+        // The New event window keeps the card clean until the host asks to move the text.
+        let movingText = canPlace && !moveTextButton;
+        let templatesLoadedFor = null;
         let templateQuery = '';
         const selectedTemplateId = () => form.querySelector('[name="invitation_template_id"]:checked')?.value
             || form.querySelector('[name="invitation_template_id"]')?.value
             || '';
         const previewTemplates = form.dataset.previewTemplates ? JSON.parse(form.dataset.previewTemplates) : {};
         const templateSource = templatePicker?.dataset.templateSource || '';
-        let templateNextPage = null;
         let templateFetchId = 0;
         let templateFetchTimer = null;
         const previewDefault = form.dataset.previewDefault ? JSON.parse(form.dataset.previewDefault) : {};
@@ -177,7 +259,7 @@ const setupEventCreationForms = () => {
             const placed = Boolean(placedSlots && Object.keys(placedSlots).length);
 
             previewCard.classList.toggle('jp-card--placed', placed);
-            previewCard.classList.toggle('is-editing', canPlace && placed);
+            previewCard.classList.toggle('is-editing', movingText && placed);
 
             if (!placed) {
                 return;
@@ -187,7 +269,7 @@ const setupEventCreationForms = () => {
                 const key = node.dataset.cardSlot;
                 const slot = placedSlots[key];
 
-                node.classList.toggle('is-active', canPlace && key === activeSlotKey);
+                node.classList.toggle('is-active', movingText && key === activeSlotKey);
 
                 if (!slot) {
                     return;
@@ -205,8 +287,10 @@ const setupEventCreationForms = () => {
                 }
             });
 
-            if (canPlace) {
+            if (movingText) {
                 slotBindings?.paintHandles();
+            } else {
+                previewCard.querySelectorAll('[data-slot-resize]').forEach((handle) => handle.remove());
             }
         };
         const syncSlotTools = () => {
@@ -498,19 +582,7 @@ const setupEventCreationForms = () => {
             updatePreview();
         });
 
-        const paintRemoteTemplates = (items, append) => {
-            if (!templateMenu) {
-                return;
-            }
-
-            if (!append) {
-                templateMenu.querySelectorAll('[data-template-choice]').forEach((choice) => {
-                    if (choice.dataset.templateId !== selectedTemplateId()) {
-                        choice.remove();
-                    }
-                });
-            }
-
+        const paintTemplates = (items) => {
             items.forEach((item) => {
                 previewTemplates[String(item.id)] = item.preview || {};
 
@@ -518,190 +590,161 @@ const setupEventCreationForms = () => {
                     return;
                 }
 
-                const choice = document.createElement('label');
-                choice.className = 'emca-template-choice';
-                choice.dataset.templateChoice = '';
-                choice.dataset.templateId = String(item.id);
-                choice.dataset.templateName = item.search || String(item.name || '').toLowerCase();
-                choice.dataset.templatePreview = JSON.stringify(item.preview || {});
+                const tile = templateTile.content.firstElementChild.cloneNode(true);
+                const input = tile.querySelector('input');
+                const image = tile.querySelector('[data-tile-image]');
+                const mark = tile.querySelector('[data-tile-mark]');
+                const markText = item.host_card
+                    ? templatePicker.dataset.templateMyCard
+                    : (item.host_only ? templatePicker.dataset.templateForHosts : '');
 
-                const input = document.createElement('input');
-                input.type = 'radio';
-                input.name = 'invitation_template_id';
+                tile.dataset.templateId = String(item.id);
                 input.value = String(item.id);
                 input.disabled = Boolean(item.disabled);
-                input.checked = !item.disabled && selectedTemplateId() === String(item.id);
-                input.setAttribute('data-draft-field', '');
+                tile.querySelector('[data-tile-name]').textContent = item.name || '';
+                tile.querySelector('[data-tile-art]').style.backgroundColor = item.preview?.paper || '';
+                mark.textContent = markText;
+                mark.hidden = markText === '';
 
-                const label = document.createElement('span');
-                label.append(item.name || '');
-
-                if (item.host_card) {
-                    const mark = document.createElement('span');
-                    mark.className = 'text-success';
-                    mark.textContent = ` · ${templatePicker.dataset.templateMyCard || ''}`;
-                    label.append(mark);
-                } else if (item.host_only) {
-                    const mark = document.createElement('span');
-                    mark.className = 'text-body';
-                    mark.textContent = ` · ${templatePicker.dataset.templateForHosts || ''}`;
-                    label.append(mark);
+                if (item.preview?.thumbnailUrl) {
+                    image.src = item.preview.thumbnailUrl;
+                    image.hidden = false;
                 }
 
-                choice.append(input, label);
-                templateMenu.append(choice);
+                templateMenu.append(tile);
             });
         };
-        const loadRemoteTemplates = async (page = 1) => {
-            if (!templateSource || !templateMenu) {
+        const fetchTemplates = async (parameters) => {
+            const url = new URL(templateSource, window.location.href);
+
+            Object.entries(parameters).forEach(([key, value]) => {
+                if (value) {
+                    url.searchParams.set(key, String(value));
+                }
+            });
+
+            const response = await window.fetch(url.href, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+            });
+
+            if (!response.ok) {
+                throw new Error('templates');
+            }
+
+            return response.json();
+        };
+        const templateButton = (label, page) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-sm btn-light w-100 mt-3';
+            button.textContent = label || '';
+            button.addEventListener('click', () => loadTemplates(page));
+
+            return button;
+        };
+        const loadTemplates = async (page = 1) => {
+            if (!templateSource || !templateMenu || !templateTile) {
                 return;
             }
 
             const requestId = ++templateFetchId;
-            const url = new URL(templateSource, window.location.href);
-            url.searchParams.set('page', String(page));
-
-            if (templateQuery !== '') {
-                url.searchParams.set('q', templateQuery);
-            }
-
-            templateMenu.querySelector('[data-template-status]')?.remove();
             const status = document.createElement('p');
-            status.className = 'small text-body-secondary mb-0 px-2 py-2';
-            status.dataset.templateStatus = '';
+            status.className = 'small text-body-secondary mb-0 mt-3 text-center';
             status.textContent = templatePicker.dataset.templateLoading || '';
-            templateMenu.append(status);
-            window.emcaAjax?.progress?.start();
+            templateFoot?.replaceChildren(status);
+            templatesLoadedFor = readValue('type');
 
             try {
-                const response = await window.fetch(url.href, {
-                    credentials: 'same-origin',
-                    headers: { Accept: 'application/json' },
-                });
-
-                if (!response.ok) {
-                    throw new Error('templates');
-                }
-
-                const payload = await response.json();
+                const payload = await fetchTemplates({ page, q: templateQuery, type: readValue('type') });
 
                 if (requestId !== templateFetchId) {
                     return;
                 }
 
-                paintRemoteTemplates(payload.data || [], page > 1);
-                templateNextPage = payload.next_page || null;
+                if (page === 1) {
+                    templateMenu.querySelectorAll('[data-template-choice]').forEach((choice) => {
+                        if (choice.dataset.templateId !== selectedTemplateId()) {
+                            choice.remove();
+                        }
+                    });
+                }
+
+                paintTemplates(payload.data || []);
+                templateFoot?.replaceChildren(...(payload.next_page
+                    ? [templateButton(templatePicker.dataset.templateMore, payload.next_page)]
+                    : []));
+
+                if (templateEmpty) {
+                    templateEmpty.hidden = page > 1 || (payload.data || []).length > 0;
+                }
             } catch (error) {
                 if (requestId === templateFetchId) {
-                    status.textContent = templatePicker.dataset.templateError || '';
+                    templateFoot?.replaceChildren(templateButton(templatePicker.dataset.templateError, page));
+                }
+            }
+        };
+        // Pictures are fetched only when the host reaches the template step, for the event type they chose.
+        const loadTemplatesWhenShown = () => {
+            if (templateMenu?.offsetParent && templatesLoadedFor !== readValue('type')) {
+                loadTemplates();
+            }
+        };
+        // "Use this card" in the library names a card this window may not have loaded yet.
+        const chooseTemplate = async (id) => {
+            const find = () => templateMenu?.querySelector(`[name="invitation_template_id"][value="${id}"]`);
+
+            if (!find() && templateSource && templateTile) {
+                try {
+                    paintTemplates((await fetchTemplates({ id })).data || []);
+                } catch (error) {
                     window.emcaAjax?.toast?.(templatePicker.dataset.templateError || '');
-
-                    return;
                 }
-            } finally {
-                window.emcaAjax?.progress?.done();
             }
 
-            if (requestId !== templateFetchId) {
-                return;
+            const input = find();
+            const fallback = templateMenu?.querySelector('[data-template-none] input');
+
+            if (input && !input.disabled) {
+                input.checked = true;
+            } else if (fallback) {
+                fallback.checked = true;
             }
 
-            templateMenu.querySelector('[data-template-status]')?.remove();
-            templateMenu.querySelector('[data-template-more]')?.remove();
-
-            if (templateNextPage) {
-                const more = document.createElement('button');
-                more.type = 'button';
-                more.className = 'btn btn-sm btn-light w-100 mt-2';
-                more.dataset.templateMore = '';
-                more.textContent = templatePicker.dataset.templateMore || '';
-                more.addEventListener('click', () => loadRemoteTemplates(templateNextPage));
-                templateMenu.append(more);
-            }
-
-            renderTemplateMenu();
+            form.dispatchEvent(new Event('change'));
         };
-        const renderTemplateMenu = () => {
-            let visibleCount = 0;
 
-            form.querySelectorAll('[data-template-choice]').forEach((choice) => {
-                const haystack = choice.dataset.templateName ?? '';
-                const matches = templateSource !== '' || templateQuery === '' || haystack.includes(templateQuery);
+        form.addEventListener('emca:choose-template', (event) => chooseTemplate(event.detail));
 
-                choice.hidden = !matches;
-
-                if (matches) {
-                    visibleCount += 1;
-                }
-            });
-
-            const noneChoice = form.querySelector('[data-template-none]');
-
-            if (noneChoice) {
-                noneChoice.hidden = templateQuery !== '';
-            }
-
-            if (templateMenu) {
-                templateMenu.hidden = !templateMenuOpen;
-            }
-
-            templateSearch?.setAttribute('aria-expanded', templateMenuOpen ? 'true' : 'false');
-            templateToggle?.setAttribute('aria-expanded', templateMenuOpen ? 'true' : 'false');
-
-            if (templateEmpty) {
-                templateEmpty.hidden = !templateMenuOpen || templateQuery === '' || visibleCount > 0;
-            }
-        };
-        const openTemplateMenu = (query) => {
-            templateQuery = query;
-            templateMenuOpen = true;
-            renderTemplateMenu();
-
-            if (!templateSource) {
-                return;
-            }
-
-            window.clearTimeout(templateFetchTimer);
-            templateFetchTimer = window.setTimeout(() => loadRemoteTemplates(1), query === '' ? 0 : 250);
-        };
-        const closeTemplateMenu = () => {
-            templateQuery = '';
-            templateMenuOpen = false;
-            renderTemplateMenu();
-        };
+        if (form.closest('#createEventModal') && document.body.dataset.chosenTemplate) {
+            chooseTemplate(document.body.dataset.chosenTemplate);
+        }
 
         organizationToggle?.addEventListener('change', syncOrganizationName);
-        templateToggle?.addEventListener('click', () => {
-            if (templateMenuOpen) {
-                closeTemplateMenu();
+        const isGallery = templateSource !== '' && Boolean(templateTile);
 
+        if (!isGallery) {
+            setupTemplateList(form, updatePreview);
+        }
+
+        templateSearch?.addEventListener('input', (event) => {
+            if (!isGallery) {
                 return;
             }
 
-            openTemplateMenu('');
-            templateSearch?.focus();
-            templateSearch?.select();
+            // Searching only filters the pictures; the chosen card stays chosen.
+            event.stopPropagation();
+            templateQuery = templateSearch.value.trim();
+            window.clearTimeout(templateFetchTimer);
+            templateFetchTimer = window.setTimeout(() => loadTemplates(), 300);
         });
-        templateSearch?.addEventListener('focus', () => {
-            templateSearch.select();
-        });
-        templateSearch?.addEventListener('input', () => {
-            const query = templateSearch.value.trim().toLowerCase();
-
-            if (query === '') {
-                const none = form.querySelector('[data-template-none] input');
-
-                if (none) {
-                    none.checked = true;
-                }
-
-                closeTemplateMenu();
-                updatePreview();
-
-                return;
-            }
-
-            openTemplateMenu(query);
+        moveTextButton?.addEventListener('click', () => {
+            movingText = !movingText;
+            moveTextButton.setAttribute('aria-pressed', movingText ? 'true' : 'false');
+            moveTextButton.textContent = movingText ? moveTextButton.dataset.labelOn : moveTextButton.dataset.labelOff;
+            moveTextButton.classList.toggle('btn-light', !movingText);
+            moveTextButton.classList.toggle('btn-primary', movingText);
+            applySlotStyles();
         });
         const templateChangeMessage = templatePicker?.dataset.templateChangeConfirm || '';
         const slotsDifferFromTemplate = (templateId = lastTemplateId) => {
@@ -718,8 +761,6 @@ const setupEventCreationForms = () => {
 
         templateMenu?.addEventListener('change', async (event) => {
             const input = event.target instanceof HTMLInputElement ? event.target : null;
-            const choice = event.target.closest('[data-template-choice], [data-template-none]');
-            const label = choice?.querySelector('span')?.textContent.trim() ?? '';
             const nextId = input?.value ?? '';
 
             if (templateChangeMessage && slotsDifferFromTemplate(lastTemplateId) && nextId !== lastTemplateId) {
@@ -739,24 +780,16 @@ const setupEventCreationForms = () => {
                 }
             }
 
-            if (templateSearch) {
-                templateSearch.value = nextId === '' ? '' : label;
+            if (isGallery) {
+                // The form's own change listener missed this when the host was asked first.
+                form.dispatchEvent(new Event('change'));
             }
-
-            closeTemplateMenu();
-            updatePreview();
-        });
-        document.addEventListener('click', (event) => {
-            if (!templateMenuOpen || templatePicker?.contains(event.target)) {
-                return;
-            }
-
-            closeTemplateMenu();
         });
 
         if (canPlace) {
             slotBindings = bindCardSlotInteractions({
                 preview: previewCard,
+                isEnabled: () => movingText,
                 getSlots: () => slots,
                 setSlots: (next) => {
                     slots = next;
@@ -793,6 +826,38 @@ const setupEventCreationForms = () => {
             applySlotStyles();
         }
 
+        const checklist = form.querySelector('[data-publish-checklist]');
+        const syncChecklist = () => {
+            if (! checklist) {
+                return;
+            }
+
+            let requiredReady = true;
+
+            checklist.querySelectorAll('[data-checklist-field]').forEach((item) => {
+                const name = item.dataset.checklistField;
+                const ready = (name === 'invitation_template_id' ? selectedTemplateId() : readValue(name)) !== '';
+                const required = item.dataset.checklistRequired === '1';
+                const badge = item.querySelector('[data-checklist-badge]');
+
+                badge.textContent = ready
+                    ? checklist.dataset.labelReady
+                    : (required ? checklist.dataset.labelMissing : checklist.dataset.labelOptional);
+                badge.className = `badge ${ready ? 'text-bg-success' : (required ? 'text-bg-danger' : 'bg-light text-dark border')}`;
+                requiredReady = requiredReady && (ready || ! required);
+            });
+
+            const hint = checklist.querySelector('[data-checklist-hint]');
+
+            if (hint) {
+                hint.hidden = requiredReady;
+            }
+        };
+
+        form.addEventListener('input', syncChecklist);
+        form.addEventListener('change', syncChecklist);
+        syncChecklist();
+
         form.addEventListener('input', () => {
             updatePreview();
         });
@@ -802,12 +867,37 @@ const setupEventCreationForms = () => {
             }
 
             updatePreview();
+            loadTemplatesWhenShown();
         });
         applyCategoryWording();
         syncOrganizationName();
-        closeTemplateMenu();
     });
 };
+
+// Runs before the window opens or is fetched, so the wizard knows which library card was tapped.
+window.addEventListener('click', (event) => {
+    const trigger = event.target instanceof Element ? event.target.closest('[data-bs-target="#createEventModal"]') : null;
+
+    if (!trigger) {
+        return;
+    }
+
+    let id = '';
+
+    try {
+        id = String(JSON.parse(trigger.dataset.emcaFill || '{}').invitation_template_id || '');
+    } catch (error) {
+        id = '';
+    }
+
+    document.body.dataset.chosenTemplate = id;
+
+    if (id !== '') {
+        window.setTimeout(() => {
+            document.querySelector('#createEventModal form')?.dispatchEvent(new CustomEvent('emca:choose-template', { detail: id }));
+        }, 0);
+    }
+}, true);
 
 const isMobileDevice = () => {
     if (typeof navigator.userAgentData?.mobile === 'boolean') {
@@ -1984,6 +2074,13 @@ const initPage = () => {
             const submitButton = form.querySelector('[data-step-submit]');
             let currentStep = Number(form.dataset.startStep || 1);
 
+            // After a failed save, open the step that holds the first problem instead of hiding it.
+            if (currentStep === 1) {
+                const problemPanel = panels.find((panel) => panel.querySelector('.is-invalid, .invalid-feedback.d-block'));
+
+                currentStep = Number(problemPanel?.dataset.stepPanel || 1);
+            }
+
             const validateStep = (step) => {
                 const activePanel = panels.find((panel) => Number(panel.dataset.stepPanel) === step);
 
@@ -1991,17 +2088,32 @@ const initPage = () => {
                     return true;
                 }
 
-                const invalidInput = [...activePanel.querySelectorAll('input, select, textarea')]
-                    .find((input) => ! input.disabled && ! input.checkValidity());
+                const invalidInputs = [...activePanel.querySelectorAll('input, select, textarea')]
+                    .filter((input) => ! input.disabled && ! input.checkValidity());
 
-                if (invalidInput) {
-                    invalidInput.reportValidity();
+                if (invalidInputs.length > 0) {
+                    invalidInputs.forEach((input) => {
+                        input.classList.add('is-invalid');
+
+                        const details = input.closest('details');
+
+                        if (details) {
+                            details.open = true;
+                        }
+                    });
+                    invalidInputs[0].reportValidity();
 
                     return false;
                 }
 
                 return true;
             };
+
+            form.addEventListener('input', (event) => {
+                if (event.target.classList?.contains('is-invalid') && event.target.checkValidity?.()) {
+                    event.target.classList.remove('is-invalid');
+                }
+            });
 
             const persistStep = () => {
                 form.dataset.currentStep = String(currentStep);
@@ -2043,6 +2155,7 @@ const initPage = () => {
                     submitButton.hidden = currentStep !== panels.length;
                 }
 
+                form.querySelector('.emca-create-event-form-scroll')?.scrollTo({ top: 0 });
                 persistStep();
             };
 
@@ -2078,6 +2191,19 @@ const initPage = () => {
                 button.addEventListener('click', () => {
                     goToStep(Number(button.dataset.stepJump || 1));
                 });
+            });
+
+            // Enter moves to the next step; without this it would press the first save button in the form.
+            form.addEventListener('keydown', (event) => {
+                if (event.key !== 'Enter' || event.isComposing || ! (event.target instanceof HTMLInputElement) || currentStep === panels.length) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                if (event.target.type !== 'search') {
+                    goToStep(currentStep + 1);
+                }
             });
 
             showStep(currentStep);

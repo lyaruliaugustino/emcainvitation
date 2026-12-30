@@ -105,5 +105,5 @@ test('the admin can view all starter templates within a category', function () {
         ->assertSee('Wedding - Bougainvillea')
         ->assertSee('Wedding - Acacia')
         ->assertSee('Wedding - Kanga Border')
-        ->assertSee('card-templates/bougainvillea.jpg', false);
+        ->assertSee('card-templates/thumbs/bougainvillea.webp', false);
 });

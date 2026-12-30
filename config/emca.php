@@ -13,8 +13,8 @@ return [
 
     'super_admin' => [
         'name' => env('EMCA_SUPER_ADMIN_NAME', 'Super Admin'),
-        'phone' => env('EMCA_SUPER_ADMIN_PHONE', '+255692586046'),
-        'password' => env('EMCA_SUPER_ADMIN_PASSWORD', 'Chima@97!'),
+        'phone' => env('EMCA_SUPER_ADMIN_PHONE'),
+        'password' => env('EMCA_SUPER_ADMIN_PASSWORD'),
     ],
 
     'support_email' => env('EMCA_SUPPORT_EMAIL', 'emca@emca.tech'),
@@ -30,9 +30,17 @@ return [
         'maximum_top_up' => (int) env('EMCA_MAXIMUM_TOP_UP', 10000000),
     ],
 
+    /*
+    | Nightly backups stay in storage/app/backups. Name a filesystem disk here to keep a second copy
+    | somewhere else, such as `backup_copy` (a mounted or synced folder) or a cloud disk.
+    */
+    'backup' => [
+        'copy_disk' => env('BACKUP_COPY_DISK'),
+    ],
+
     'payments' => [
         'provider' => env('EMCA_PAYMENT_PROVIDER', 'manual'),
-        'webhook_secret' => env('EMCA_PAYMENT_WEBHOOK_SECRET', 'emca-local-payment-secret'),
+        'webhook_secret' => env('EMCA_PAYMENT_WEBHOOK_SECRET'),
     ],
 
     /*
@@ -96,7 +104,7 @@ return [
                 'Everything in Celebration',
                 'Reminder and thank-you message logs',
                 'Live check-in for door teams',
-                'A walkthrough with the Emca team',
+                'A walkthrough with the Jumuika Pass team',
             ],
         ],
     ],

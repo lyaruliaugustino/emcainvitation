@@ -42,7 +42,7 @@
         <div class="card mb-3">
             <div class="card-body">
                 <h3 class="h6">{{ __('Where guests should pay') }}</h3>
-                <p class="text-body">{{ __('These are your own till numbers and bank accounts. Guests see them on the contribution page. Emca does not collect this money.') }}</p>
+                <p class="text-body">{{ __('These are your own till numbers and bank accounts. Guests see them on the contribution page. Jumuika Pass does not collect this money.') }}</p>
                 <form method="POST" action="{{ route('events.contribution-accounts.update', $event) }}">
                     @csrf
                     @method('PUT')

@@ -221,7 +221,7 @@ test('returning from canva saves the artwork on the event', function () {
     $this->actingAs($host)
         ->get(route('canva.returned', ['next' => $next]))
         ->assertOk()
-        ->assertSee(__('Continue in Emca'))
+        ->assertSee(__('Continue in Jumuika Pass'))
         ->assertSee($next, false)
         ->assertSee('emca-progress', false)
         ->assertSee('emca-ajax.css', false);

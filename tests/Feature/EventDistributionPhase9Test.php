@@ -168,3 +168,21 @@ test('another host cannot check in guests on a foreign event', function () {
 
     expect($guest->refresh()->checked_in_at)->toBeNull();
 });
+
+test('guests who arrive without replying yes do not push the check-in rate past 100', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->for($host)->create();
+    Guest::factory()->for($event)->create(['rsvp_status' => RsvpStatus::Attending, 'checked_in_at' => now()]);
+    Guest::factory()->for($event)->create(['rsvp_status' => RsvpStatus::Pending, 'checked_in_at' => now()]);
+
+    $analytics = EventAnalytics::for($event);
+
+    expect($analytics->checkedIn)->toBe(2)
+        ->and($analytics->attendingCheckedIn)->toBe(1)
+        ->and($analytics->checkInRate)->toBe(100);
+
+    $this->actingAs($host)
+        ->get(route('events.show', $event))
+        ->assertOk()
+        ->assertSee(__('Arrived without replying yes: :count', ['count' => 1]));
+});

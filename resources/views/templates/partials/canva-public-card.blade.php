@@ -11,7 +11,7 @@
         <div class="emca-swatch emca-swatch--canva" style="background-color: #940000; color: #ffffff; --swatch-accent: #f2b8b8;">
             <span class="emca-swatch-kicker" style="color: #f2b8b8;">Canva</span>
             <span class="emca-swatch-title">{{ __('Design in Canva') }}</span>
-            <span class="emca-swatch-kicker">{{ __('Bring it back to Emca') }}</span>
+            <span class="emca-swatch-kicker">{{ __('Bring it back to Jumuika Pass') }}</span>
         </div>
     </div>
     <div class="content">

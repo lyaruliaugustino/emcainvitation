@@ -55,7 +55,7 @@
                 </div>
             </div>
             <div class="alert alert-light border mt-3 mb-0" role="status">
-                {{ __('After you save, open the card on an event. Change names, date, colours and fonts here in Emca. Open Canva again only when you want a new picture.') }}
+                {{ __('After you save, open the card on an event. Change names, date, colours and fonts here in Jumuika Pass. Open Canva again only when you want a new picture.') }}
             </div>
         </div>
     </div>

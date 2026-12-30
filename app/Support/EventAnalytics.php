@@ -23,6 +23,7 @@ final class EventAnalytics
         public ?int $maxAttendance = null,
         public ?int $mealsAnswered = null,
         public bool $checkInEnabled = true,
+        public int $attendingCheckedIn = 0,
         /** @var list<array{label: string, total: int}> */
         public array $meals = [],
     ) {}
@@ -36,6 +37,10 @@ final class EventAnalytics
         $declined = self::count($event, 'declined_count', fn (): int => $event->guests()->where('rsvp_status', RsvpStatus::Declined)->count());
         $pending = self::count($event, 'pending_count', fn (): int => $event->guests()->where('rsvp_status', RsvpStatus::Pending)->count());
         $checkedIn = self::count($event, 'checked_in_count', fn (): int => $event->guests()->whereNotNull('checked_in_at')->count());
+        // Guests can arrive without having replied yes, so they must not push the rate past 100%.
+        $attendingCheckedIn = $checkedIn > 0
+            ? $event->guests()->where('rsvp_status', RsvpStatus::Attending)->whereNotNull('checked_in_at')->count()
+            : 0;
         $vip = self::count($event, 'vip_count', fn (): int => $event->guests()->where('is_vip', true)->count());
 
         $seats = $headcount;
@@ -45,7 +50,7 @@ final class EventAnalytics
 
         $openRate = $sent > 0 ? (int) round(($opened / $sent) * 100) : 0;
         $rsvpRate = $invited > 0 ? (int) round((($attending + $declined) / $invited) * 100) : 0;
-        $checkInRate = $attending > 0 ? (int) round(($checkedIn / $attending) * 100) : 0;
+        $checkInRate = $attending > 0 ? (int) round(($attendingCheckedIn / $attending) * 100) : 0;
 
         $mealsAnswered = null;
         $meals = [];
@@ -89,6 +94,7 @@ final class EventAnalytics
             maxAttendance: $event->max_attendance,
             mealsAnswered: $mealsAnswered,
             checkInEnabled: $event->moduleEnabled('check_in'),
+            attendingCheckedIn: $attendingCheckedIn,
             meals: $meals,
         );
     }

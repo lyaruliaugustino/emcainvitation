@@ -8,15 +8,13 @@
 <div class="row g-3 mb-4" data-payment-methods>
     @foreach ($methods as $methodOption)
         <div class="col-sm-6">
-            <label
-                class="emca-method-option h-100"
-                style="--emca-method-logo: url('{{ $methodOption->logo() }}'); --emca-method-tint: {{ $methodOption->brandTint() }}; --emca-method-accent: {{ $methodOption->brandAccent() }};"
-            >
+            <label class="emca-method-option h-100">
                 <input class="form-check-input emca-method-option__radio" type="radio" name="method" value="{{ $methodOption->value }}" @checked($selected === $methodOption->value) @if ($required) required @else data-step-required @endif>
                 <span class="emca-method-option__body">
                     <span class="d-block fw-semibold">{{ $methodOption->label() }}</span>
-                    <small class="d-block text-break">{{ $methodOption->payTo() ?? __('Ask EmCa support for the account details.') }}</small>
+                    <small class="d-block text-break">{{ $methodOption->payTo() ?? __('Ask Jumuika Pass support for the account details.') }}</small>
                 </span>
+                <img src="{{ $methodOption->logo() }}" alt="" class="emca-method-option__logo">
             </label>
         </div>
     @endforeach

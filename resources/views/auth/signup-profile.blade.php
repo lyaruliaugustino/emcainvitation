@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', __('Your location').' | '.config('app.name'))
+@section('title', __('Your location').' | '.config('app.product_name'))
 @section('heading', __('Your location'))
 @section('subheading', __('Tell us where you are. Your account is created only after you pay for a subscription.'))
 

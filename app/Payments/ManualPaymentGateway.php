@@ -34,7 +34,7 @@ class ManualPaymentGateway implements PaymentGateway
         $currency = isset($payload['currency']) ? strtoupper((string) $payload['currency']) : null;
 
         return new GatewayWebhookResult(
-            paid: in_array($status, $paidStatuses, true) || $status === '',
+            paid: in_array($status, $paidStatuses, true),
             providerReference: isset($payload['provider_reference']) ? (string) $payload['provider_reference'] : null,
             amount: $amount,
             currency: $currency,

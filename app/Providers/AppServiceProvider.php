@@ -7,7 +7,6 @@ use App\Jobs\SendGuestSms;
 use App\Models\DemoRequest;
 use App\Models\EventCategory;
 use App\Models\InvitationTemplate;
-use App\Models\Package;
 use App\Models\TopUpRequest;
 use App\Payments\ManualPaymentGateway;
 use App\Payments\PaymentGateway;
@@ -106,7 +105,6 @@ class AppServiceProvider extends ServiceProvider
                 'templates' => $templates,
                 'types' => EventCategory::options(),
                 'selectedTemplate' => $templates->first()?->id,
-                'packages' => Package::query()->active()->orderBy('price')->get(),
             ]);
         });
 

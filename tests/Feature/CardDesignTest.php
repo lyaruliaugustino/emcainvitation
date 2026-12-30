@@ -529,11 +529,11 @@ test('a visitor who picks a public card starts the next event with that card', f
 
     $this->get(route('events.index', ['new' => 1]))
         ->assertOk()
-        ->assertSee('value="Chosen Card"', false);
+        ->assertSee('data-template-id="'.$template->id.'"', false);
 
     $this->get(route('events.index'))
         ->assertOk()
-        ->assertDontSee('value="Chosen Card"', false);
+        ->assertDontSee('data-template-id="'.$template->id.'"', false);
 });
 
 test('a new host keeps the chosen public card through registration', function () {

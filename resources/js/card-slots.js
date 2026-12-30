@@ -73,15 +73,18 @@ const applyResize = (origin, edge, deltaX, deltaY) => {
  *   setSlots: (slots: Record<string, {top:number,left:number,width:number,align:string,height?:number}>) => void,
  *   onChange: () => void,
  *   selectSlot?: (key: string) => void,
+ *   isEnabled?: () => boolean,
  * }} options
  */
-export const bindCardSlotInteractions = ({ preview, getSlots, setSlots, onChange, selectSlot }) => {
+export const bindCardSlotInteractions = ({ preview, getSlots, setSlots, onChange, selectSlot, isEnabled = () => true }) => {
     const paintHandles = () => {
         preview?.querySelectorAll('[data-card-slot]').forEach((node) => ensureResizeHandles(node));
     };
 
     if (!preview || preview.dataset.slotInteractions === '1') {
-        paintHandles();
+        if (isEnabled()) {
+            paintHandles();
+        }
 
         return { paintHandles };
     }
@@ -143,11 +146,13 @@ export const bindCardSlotInteractions = ({ preview, getSlots, setSlots, onChange
         document.removeEventListener('pointercancel', endDrag);
     };
 
-    paintHandles();
+    if (isEnabled()) {
+        paintHandles();
+    }
 
     preview.querySelectorAll('[data-card-slot]').forEach((node) => {
         node.addEventListener('pointerdown', (event) => {
-            if (event.button !== undefined && event.button !== 0) {
+            if (!isEnabled() || (event.button !== undefined && event.button !== 0)) {
                 return;
             }
 

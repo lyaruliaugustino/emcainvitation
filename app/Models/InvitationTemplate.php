@@ -121,7 +121,7 @@ class InvitationTemplate extends Model
     }
 
     /**
-     * @return array{kicker: string, paper: string, ink: string, accent: string, fontFamily: string, layout: string, backgroundUrl: ?string, portraitUrl: ?string, portraitSlot: ?array, scene: ?string, textSlots: ?array, headline: ?string, message: ?string}
+     * @return array{kicker: string, paper: string, ink: string, accent: string, fontFamily: string, layout: string, backgroundUrl: ?string, thumbnailUrl: ?string, portraitUrl: ?string, portraitSlot: ?array, scene: ?string, textSlots: ?array, headline: ?string, message: ?string}
      */
     public function previewPayload(): array
     {
@@ -133,6 +133,7 @@ class InvitationTemplate extends Model
             'fontFamily' => $this->font->family(),
             'layout' => $this->layout->value,
             'backgroundUrl' => $this->backgroundUrl(),
+            'thumbnailUrl' => self::thumbnailUrl($this->backgroundUrl()),
             'portraitUrl' => $this->portraitUrl(),
             'portraitSlot' => $this->portraitSlot(),
             'scene' => $this->scene(),
@@ -293,6 +294,20 @@ class InvitationTemplate extends Model
         }
 
         return '/storage/'.ltrim(str_replace('\\', '/', $path), '/');
+    }
+
+    /**
+     * The light gallery preview of a catalog artwork, or the same URL when it has none.
+     */
+    public static function thumbnailUrl(?string $url): ?string
+    {
+        if (preg_match('#^/images/card-templates/([\w-]+)\.jpg#', (string) $url, $matches) !== 1) {
+            return $url;
+        }
+
+        $path = 'images/card-templates/thumbs/'.$matches[1].'.webp';
+
+        return is_file(public_path($path)) ? '/'.$path.'?v='.filemtime(public_path($path)) : $url;
     }
 
     /**

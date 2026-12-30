@@ -61,32 +61,31 @@ class CheckInController extends Controller
                 ->with('check_in', 'denied');
         }
 
+        if (! $guest->cardIsIssued()) {
+            return redirect()
+                ->route('events.door', $event)
+                ->with('door_message', __('This guest’s invitation card is not ready yet.'))
+                ->with('check_in', 'denied');
+        }
+
         return $this->finish($event, $guest, $checkInGuest);
     }
 
-    public function scan(Request $request, string $token, CheckInGuest $checkInGuest): View|RedirectResponse
+    /**
+     * Show the guest behind a card link. Opening the link never admits anyone; the button on the page does.
+     */
+    public function scan(Request $request, string $token): View
     {
         $guest = Guest::query()->where('token', $token)->firstOrFail();
         $event = $guest->event;
 
-        abort_unless($request->user()?->can('update', $event) ?? false, 404);
-
-        $result = $checkInGuest->handle($guest);
-        $guest = $result['guest'];
+        abort_unless($request->user()?->can('checkIn', $event) ?? false, 404);
+        $this->requireEventModule($event, 'check_in');
+        abort_unless($event->entitlements()->canUseCheckIn(), 404);
 
         return view('check-ins.result', [
             'event' => $event,
             'guest' => $guest,
-            'checkedIn' => $result['checkedIn'],
-            'doorMessage' => $result['checkedIn']
-                ? __(':name is checked in. Card :serial cannot be used again.', [
-                    'name' => $guest->name,
-                    'serial' => $guest->serial,
-                ])
-                : __(':name already used this card at :time.', [
-                    'name' => $guest->name,
-                    'time' => $guest->checked_in_at->timezone($event->scheduleTimezone())->translatedFormat('g:i A'),
-                ]),
         ]);
     }
 

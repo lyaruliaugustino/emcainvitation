@@ -12,5 +12,5 @@
 {{ $url }}
 
 {{ __('Thanks') }},<br>
-{{ config('app.name') }}
+{{ config('app.product_name') }}
 </x-mail::message>

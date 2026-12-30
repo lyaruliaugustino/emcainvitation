@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', __('Sign in').' | '.config('app.name'))
+@section('title', __('Sign in').' | '.config('app.product_name'))
 
 @section('content')
     @php($startOnReset = $errors->has('reset_phone'))

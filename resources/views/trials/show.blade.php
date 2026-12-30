@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', __('Your trial').' | '.config('app.name'))
+@section('title', __('Your trial').' | '.config('app.product_name'))
 @section('heading', __('Your trial is ready'))
 @section('subheading', __('This trial runs for :days days, until :date.', [
     'days' => $demo->trial_days,

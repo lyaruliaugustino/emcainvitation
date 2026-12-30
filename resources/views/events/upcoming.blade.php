@@ -1,6 +1,6 @@
 @extends('layouts.marketing')
 
-@section('title', __('Upcoming events').' | '.config('app.name'))
+@section('title', __('Upcoming events').' | '.config('app.product_name'))
 
 @section('content')
     @include('layouts.partials.breadcrumb', [

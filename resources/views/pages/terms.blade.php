@@ -1,9 +1,9 @@
 @extends('layouts.marketing')
 
-@section('title', __('Terms and conditions').' | '.config('app.name'))
+@section('title', __('Terms and conditions').' | '.config('app.product_name'))
 
 @section('content')
-    @include('layouts.partials.breadcrumb', ['title' => __('Terms and conditions'), 'lead' => __('The rules for using Emca as a host, a guest, or a visitor.'), 'photo' => 'page-titles/privacy.jpg'])
+    @include('layouts.partials.breadcrumb', ['title' => __('Terms and conditions'), 'lead' => __('The rules for using Jumuika Pass as a host, a guest, or a visitor.'), 'photo' => 'page-titles/privacy.jpg'])
 
     <section class="section-padding fix">
         <div class="auto-container">
@@ -11,11 +11,11 @@
                 <div class="col-lg-9">
                     <div class="emca-panel emca-prose wow fadeInUp" data-wow-delay="200ms">
                         <p class="emca-prose-meta">{{ __('Last updated: :date', ['date' => $updatedAt->translatedFormat('j F Y')]) }}</p>
-                        <p>{{ __('These terms apply when you visit the Emca website, create a host account, or open an invitation card. By using the platform you agree to these terms. If you do not agree, please do not use the platform.') }}</p>
+                        <p>{{ __('These terms apply when you visit the Jumuika Pass website, create a host account, or open an invitation card. By using the platform you agree to these terms. If you do not agree, please do not use the platform.') }}</p>
                         <p>{{ __('How we handle personal information is explained in the') }} <a href="{{ route('privacy') }}">{{ __('Privacy policy') }}</a>.</p>
 
                         <h2>{{ __('The service') }}</h2>
-                        <p>{{ __('Emca helps hosts design digital invitation cards, share them through WhatsApp or SMS, track replies, and check guests in at the door with a code that works once. Depending on the plan, hosts can also keep records of pledges, budgets, tasks, and vendors.') }}</p>
+                        <p>{{ __('Jumuika Pass helps hosts design digital invitation cards, share them through WhatsApp or SMS, track replies, and check guests in at the door with a code that works once. Depending on the plan, hosts can also keep records of pledges, budgets, tasks, and vendors.') }}</p>
 
                         <h2>{{ __('Host accounts') }}</h2>
                         <ul>
@@ -43,7 +43,7 @@
                         </ul>
 
                         <h2>{{ __('Acceptable use') }}</h2>
-                        <p>{{ __('You must not use Emca to:') }}</p>
+                        <p>{{ __('You must not use Jumuika Pass to:') }}</p>
                         <ul>
                             <li>{{ __('Break the law or help anyone else break it.') }}</li>
                             <li>{{ __('Publish content that is false, hateful, threatening, obscene, or that infringes someone else\'s rights.') }}</li>
@@ -53,7 +53,7 @@
                         </ul>
 
                         <h2>{{ __('Pledges and contributions') }}</h2>
-                        <p>{{ __('Emca records pledges and contributions so hosts can keep track of them. We do not collect, hold, or transfer money. Any payment, and any disagreement about a pledge, is between the host and the contributor.') }}</p>
+                        <p>{{ __('Jumuika Pass records pledges and contributions so hosts can keep track of them. We do not collect, hold, or transfer money. Any payment, and any disagreement about a pledge, is between the host and the contributor.') }}</p>
 
                         <h2>{{ __('Guests and invitation cards') }}</h2>
                         <ul>
@@ -66,8 +66,8 @@
                         <p>{{ __('A host can choose to publish an event on the upcoming events page. A published listing shows the title, hosts, date, and venue to anyone. By publishing, the host confirms that everyone named is happy for those details to be public.') }}</p>
 
                         <h2>{{ __('Content and ownership') }}</h2>
-                        <p>{{ __('You keep ownership of the content you add, such as event details, messages, and guest lists. You allow Emca to store, display, and process that content only to provide the service to you and your guests.') }}</p>
-                        <p>{{ __('The Emca name, logo, card templates, and software belong to Emca or the people who license them to us. You may use the templates for events run on the platform, but you may not copy, resell, or reuse them elsewhere without our written permission.') }}</p>
+                        <p>{{ __('You keep ownership of the content you add, such as event details, messages, and guest lists. You allow Jumuika Pass to store, display, and process that content only to provide the service to you and your guests.') }}</p>
+                        <p>{{ __('The Jumuika Pass name, logo, card templates, and software belong to EmCa Technologies or the people who license them to us. You may use the templates for events run on the platform, but you may not copy, resell, or reuse them elsewhere without our written permission.') }}</p>
 
                         <h2>{{ __('Availability') }}</h2>
                         <p>{{ __('We work to keep the platform available, but we cannot promise it will always be free of interruptions or errors. We may pause the service for maintenance or updates. Keep your own copy of guest lists and other records that are important to you.') }}</p>
@@ -76,7 +76,7 @@
                         <p>{{ __('We may suspend or close an account that breaks these terms, puts other users at risk, or is used for fraud. Where it is reasonable, we will tell you first and give you a chance to put things right. You can close your account at any time by contacting us. What happens to your information afterwards is explained in the privacy policy.') }}</p>
 
                         <h2>{{ __('Limitation of liability') }}</h2>
-                        <p>{{ __('Emca provides the platform as it is. We are not responsible for the event itself, for the work of vendors, for pledges that are not paid, or for messages delayed or blocked by WhatsApp or a mobile network. We are not liable for indirect losses such as lost profits or opportunities. Where the law allows, our total liability for any claim is limited to the fees you paid for the event concerned. Nothing in these terms limits rights you have under Tanzanian consumer law.') }}</p>
+                        <p>{{ __('Jumuika Pass provides the platform as it is. We are not responsible for the event itself, for the work of vendors, for pledges that are not paid, or for messages delayed or blocked by WhatsApp or a mobile network. We are not liable for indirect losses such as lost profits or opportunities. Where the law allows, our total liability for any claim is limited to the fees you paid for the event concerned. Nothing in these terms limits rights you have under Tanzanian consumer law.') }}</p>
 
                         <h2>{{ __('Changes to these terms') }}</h2>
                         <p>{{ __('We may update these terms as the platform changes. The date at the top shows the latest version. If a change is important, we will tell hosts by email or in the dashboard before it takes effect. Continuing to use the platform after that means you accept the updated terms.') }}</p>

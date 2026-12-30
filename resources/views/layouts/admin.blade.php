@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#940000">
         <meta name="robots" content="noindex, nofollow">
-        <title>@yield('title', __('Dashboard')) | {{ config('app.name') }}</title>
+        <title>@yield('title', __('Dashboard')) | {{ config('app.product_name') }}</title>
         @include('layouts.partials.admin-head')
         <link rel="stylesheet" href="{{ asset('admin/assets/css/emca-admin.css') }}?v={{ filemtime(public_path('admin/assets/css/emca-admin.css')) }}">
         <link rel="stylesheet" href="{{ asset('admin/assets/css/emca-ajax.css') }}?v={{ filemtime(public_path('admin/assets/css/emca-ajax.css')) }}">
@@ -173,8 +173,8 @@
 
             <aside class="app-menubar" id="appMenubar">
                 <div class="app-navbar-brand">
-                    <a class="navbar-brand-logo emca-brand" href="{{ route('admin.dashboard') }}" aria-label="{{ config('app.name') }}">
-                        <img src="{{ asset('logo/jumuika-pass.png') }}" alt="{{ config('app.name') }}" width="757" height="389">
+                    <a class="navbar-brand-logo emca-brand" href="{{ route('admin.dashboard') }}" aria-label="{{ config('app.product_name') }}">
+                        <img src="{{ asset('logo/jumuika-pass.png') }}" alt="{{ config('app.product_name') }}" width="757" height="389">
                     </a>
                 </div>
                 <nav class="app-navbar" data-simplebar>
@@ -222,7 +222,7 @@
 
             <footer class="footer-wrapper bg-body">
                 <div class="container-fluid">
-                    <p class="mb-0 text-center text-md-start">© <span class="currentYear">{{ now()->year }}</span> {{ config('app.name') }}. {{ __('Invite better. Manage better. Spend less.') }}</p>
+                    <p class="mb-0 text-center text-md-start">© <span class="currentYear">{{ now()->year }}</span> {{ config('app.product_name') }}. {{ __('Invite better. Manage better. Spend less.') }}</p>
                 </div>
             </footer>
         </div>

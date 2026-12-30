@@ -42,7 +42,8 @@ export default defineConfig(({ mode }) => {
                 host,
             },
             watch: {
-                ignored: ['**/storage/framework/views/**'],
+                // Street data is over 170,000 files; watching it stalls the dev server.
+                ignored: ['**/storage/framework/views/**', '**/public/data/**'],
             },
         },
     };

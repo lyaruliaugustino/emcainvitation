@@ -6,6 +6,7 @@ use App\PaymentMethod;
 use App\SubscriptionPeriod;
 use App\UserRole;
 use Database\Seeders\SuperAdminSeeder;
+use Illuminate\Support\Facades\Hash;
 
 test('the sign-in form asks for a phone number that starts with 0', function () {
     $response = $this->get(route('login'));
@@ -211,20 +212,45 @@ test('a host signs in on the overview even after opening another page', function
         ->assertSee(__('Successfully logged in.'), false);
 });
 
-test('the seeded super admin signs in with 0692586046 and opens the admin dashboard', function () {
+test('the seeded super admin signs in and opens the admin dashboard', function () {
+    config(['emca.super_admin.phone' => '0712345670', 'emca.super_admin.password' => 'Seeded-Admin-1']);
+
     $this->seed(SuperAdminSeeder::class);
 
     $this->post(route('login'), [
-        'phone' => '0692586046',
-        'password' => 'Chima@97!',
+        'phone' => '0712345670',
+        'password' => 'Seeded-Admin-1',
     ])->assertRedirect(route('admin.dashboard'))
         ->assertSessionHas('status', __('Successfully logged in.'));
 
-    $admin = User::query()->where('phone', '+255692586046')->first();
+    $admin = User::query()->where('phone', '+255712345670')->first();
 
     expect($admin)->not->toBeNull()
         ->and($admin->isSuperAdmin())->toBeTrue()
-        ->and($admin->name)->toBe('Super Admin');
+        ->and($admin->name)->toBe(config('emca.super_admin.name'));
 
     $this->assertAuthenticatedAs($admin);
 });
+
+test('seeding again keeps the password the super admin chose', function () {
+    config(['emca.super_admin.phone' => '0712345670', 'emca.super_admin.password' => 'Seeded-Admin-1']);
+    $this->seed(SuperAdminSeeder::class);
+
+    $admin = User::query()->where('phone', '+255712345670')->sole();
+    $admin->update(['password' => 'Chosen-Later-2']);
+
+    $this->seed(SuperAdminSeeder::class);
+
+    expect(Hash::check('Chosen-Later-2', $admin->refresh()->password))->toBeTrue();
+});
+
+test('the super admin is not seeded without a configured phone and password', function (?string $phone, ?string $password) {
+    config(['emca.super_admin.phone' => $phone, 'emca.super_admin.password' => $password]);
+
+    expect(fn () => $this->seed(SuperAdminSeeder::class))->toThrow(RuntimeException::class)
+        ->and(User::query()->count())->toBe(0);
+})->with([
+    'no phone' => [null, 'Seeded-Admin-1'],
+    'an invalid phone' => ['12345', 'Seeded-Admin-1'],
+    'no password' => ['0712345670', null],
+]);

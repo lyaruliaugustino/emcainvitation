@@ -243,7 +243,7 @@ test('budget page lists main and sub committees for allocation', function () {
     $this->actingAs($host)
         ->get(route('events.budget.index', $event))
         ->assertOk()
-        ->assertSee(__('Owned by the main committee'), false)
+        ->assertSee(__('Owned by the main committee. Assign a line to a sub-committee when that team manages the spend.'), false)
         ->assertSee($main->name)
         ->assertSee($sub->name)
         ->assertSee(__('Main'), false)

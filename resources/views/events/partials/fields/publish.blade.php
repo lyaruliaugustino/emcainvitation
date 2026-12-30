@@ -1,15 +1,15 @@
 @php($isPublicChecked = $errors->getBag($errorBag)->any() ? (bool) old('is_public') : ($current?->is_public ?? false))
-@php($packages = $packages ?? collect())
 @php($checklist = \App\Support\EventPublishChecklist::items($current ?? null, old() ?: []))
 @if ($reviewStep ?? false)
     <h3 class="h6 mb-3">{{ __('Review and publish') }}</h3>
     <p class="small text-body">{{ __('Confirm the checklist, then save a draft or publish. Guests and card polish live on the event workspace after you save. Paid send features need a package and wallet balance.') }}</p>
 
-    <div class="mb-3" data-publish-checklist>
+    <div class="mb-3" data-publish-checklist data-label-ready="{{ __('Ready') }}" data-label-missing="{{ __('Missing') }}" data-label-optional="{{ __('Optional') }}">
         <h4 class="h6">{{ __('Before you publish') }}</h4>
         <ul class="list-group list-group-flush border rounded">
             @foreach ($checklist as $item)
-                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-3 py-2">
+                @php($checklistField = ['title' => 'title', 'type' => 'type', 'date' => 'event_date', 'venue' => 'venue', 'template' => 'invitation_template_id'][$item['key']] ?? null)
+                <li @if ($checklistField) data-checklist-field="{{ $checklistField }}" data-checklist-required="{{ $item['required'] ? 1 : 0 }}" @endif class="list-group-item d-flex justify-content-between align-items-center gap-2 px-3 py-2">
                     <span>
                         {{ $item['label'] }}
                         @if ($item['required'])
@@ -17,34 +17,18 @@
                         @endif
                     </span>
                     @if ($item['ready'])
-                        <span class="badge text-bg-success">{{ __('Ready') }}</span>
+                        <span class="badge text-bg-success" data-checklist-badge>{{ __('Ready') }}</span>
+                    @elseif ($item['required'])
+                        <span class="badge text-bg-danger" data-checklist-badge>{{ __('Missing') }}</span>
                     @else
-                        <span class="badge text-bg-secondary">{{ __('Missing') }}</span>
+                        <span class="badge bg-light text-dark border" data-checklist-badge>{{ $checklistField ? __('Optional') : __('After saving') }}</span>
                     @endif
                 </li>
             @endforeach
         </ul>
         @unless (\App\Support\EventPublishChecklist::requiredReady($checklist))
-            <p class="small text-body-secondary mb-0 mt-2">{{ __('Finish the required items above before publishing. You can still save a draft.') }}</p>
+            <p class="small text-body-secondary mb-0 mt-2" data-checklist-hint>{{ __('Finish the required items above before publishing. You can still save a draft.') }}</p>
         @endunless
-    </div>
-@endif
-
-@if (($reviewStep ?? false) && $packages->isNotEmpty() && ! auth()->user()->isLead())
-    <div class="mb-3">
-        <h4 class="h6">{{ __('Invitation packages') }}</h4>
-        <p class="small text-body-secondary">{{ __('Choose a package after the event is saved, from the event page Billing section. Top-ups are verified by the payment gateway before wallet credit.') }}</p>
-        <ul class="list-group">
-            @foreach ($packages as $package)
-                <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
-                    <div>
-                        <strong>{{ $package->name }}</strong>
-                        <div class="small text-body-secondary">{{ __('Up to :count guests', ['count' => number_format($package->guest_limit)]) }}</div>
-                    </div>
-                    <span class="text-nowrap">TZS {{ number_format($package->price) }}</span>
-                </li>
-            @endforeach
-        </ul>
     </div>
 @endif
 

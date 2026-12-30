@@ -60,19 +60,6 @@
     </div>
 </div>
 
-<x-field name="dress_code" :for="$inputId('dress_code')" :bag="$errorBag" label="{{ __('Dress code') }}">
-    <x-input
-        name="dress_code"
-        :id="$inputId('dress_code')"
-        :bag="$errorBag"
-        value="{{ $previous('dress_code', $current->dress_code ?? '') }}"
-        placeholder="{{ $cardWording['dress_code'] ?? '' }}"
-        data-preview-input="dress_code"
-        data-draft-field
-        autocomplete="off"
-    />
-</x-field>
-
 <x-field name="special_instructions" :for="$inputId('special_instructions')" :bag="$errorBag" label="{{ __('Special instructions') }}">
     <textarea
         id="{{ $inputId('special_instructions') }}"
